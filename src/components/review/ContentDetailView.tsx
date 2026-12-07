@@ -594,7 +594,7 @@ export function ContentDetailView({
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                   <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
-                  <span>Gate 1 · Idea approval</span>
+                  <span>Idea pending · Manager approval</span>
                 </div>
                 {isManager ? (
                   <div className="space-y-3">
@@ -674,7 +674,7 @@ export function ContentDetailView({
                   className="studio-btn-primary mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
                 >
                   <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Re-submit for Gate 1</span>
+                  <span>Re-submit idea</span>
                 </button>
               </section>
             ) : null}
@@ -927,7 +927,7 @@ export function ContentDetailView({
                 style={{ borderLeftColor: "var(--warning)" }}
               >
                 <strong className="font-medium text-[var(--text-primary)]">
-                  Waiting on Gate 1:
+                  Waiting on idea approval:
                 </strong>{" "}
                 Once the Marketing Manager approves the Reference post, you can submit your recreated draft here.
               </div>
@@ -966,7 +966,7 @@ export function ContentDetailView({
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                   <span className="inline-block h-2 w-2 rounded-full bg-rose-400" />
-                  <span>Gate 2 · Final review (v{item.latestDraftVersion})</span>
+                  <span>Final review (v{item.latestDraftVersion})</span>
                 </div>
                 {isManager ? (
                   <div className="space-y-3">
@@ -1327,7 +1327,7 @@ export function ContentDetailView({
                   <span>
                     {reuploadOpen
                       ? `Re-upload & submit v${item.latestDraftVersion + 1} for review`
-                      : "Submit for final review (Gate 2)"}
+                      : "Submit for final review"}
                   </span>
                 </button>
               </form>
@@ -1583,10 +1583,10 @@ export function ContentDetailView({
             ) : item.status === "idea_rejected" ? (
               <section className="rounded-2xl bg-[var(--pastel-rose)] p-5">
                 <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  Idea parked at Gate 1
+                  Idea parked
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-xs text-[var(--text-secondary)]">
-                  {item.gate1Feedback || "Manager parked this idea at Gate 1."}
+                  {item.gate1Feedback || "Manager parked this idea."}
                 </p>
               </section>
             ) : (

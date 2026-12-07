@@ -26,7 +26,7 @@ const KANBAN_COLUMNS: {
   dotClass: string;
 }[] = [
   {
-    title: "Gate 1 · Idea pending",
+    title: "Idea pending",
     statuses: ["idea_pending"],
     dotClass: "bg-amber-500",
   },
@@ -36,7 +36,7 @@ const KANBAN_COLUMNS: {
     dotClass: "bg-sky-500",
   },
   {
-    title: "Gate 2 · Final review",
+    title: "Final review",
     statuses: ["draft_review"],
     dotClass: "bg-amber-400",
   },

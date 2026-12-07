@@ -107,7 +107,7 @@ export function SubmitIdeaModal({
       open={open}
       onClose={onClose}
       titleId="submit-idea-title"
-      title="Submit new content idea (Gate 1)"
+      title="Submit new content idea"
       subtitle="Share a reference link and adaptation note for manager approval"
       maxWidthClass="max-w-4xl"
     >

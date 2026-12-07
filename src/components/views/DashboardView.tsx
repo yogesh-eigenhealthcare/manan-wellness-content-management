@@ -258,7 +258,7 @@ export function DashboardView({
 
           {approvalQueue.length === 0 ? (
             <div className="studio-raised rounded-xl border border-dashed p-6 text-center text-sm text-[var(--text-muted)]">
-              No pending Gate 1 or Gate 2 reviews
+              No pending idea or final reviews
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]">
@@ -331,7 +331,7 @@ export function DashboardView({
               Stage summary
             </div>
             <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Gate 1 · Ideas pending</span>
+              <span>Idea pending</span>
               <span className="font-mono-meta text-[var(--text-primary)]">
                 {stats.gate1}
               </span>
@@ -343,7 +343,7 @@ export function DashboardView({
               </span>
             </div>
             <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Gate 2 · Drafts in review</span>
+              <span>Final review</span>
               <span className="font-mono-meta text-[var(--text-primary)]">
                 {stats.gate2}
               </span>

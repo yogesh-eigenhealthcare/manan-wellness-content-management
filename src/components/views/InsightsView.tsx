@@ -70,12 +70,12 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
     const recommendations: string[] = [];
     if (gate2Pending > 0) {
       recommendations.push(
-        `${gate2Pending} draft video(s) are waiting at Gate 2 for final sign-off.`
+        `${gate2Pending} draft video(s) are waiting for final review.`
       );
     }
     if (gate1Pending > 10) {
       recommendations.push(
-        `${gate1Pending} ideas are waiting in Gate 1 (${lowEffortReady} low-effort). Batch-approving 5 to 10 keeps the weekly calendar full.`
+        `${gate1Pending} ideas are pending approval (${lowEffortReady} low-effort). Batch-approving 5 to 10 keeps the weekly calendar full.`
       );
     }
     if (longFormCount === 0) {
@@ -131,14 +131,14 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
               <Sparkles className="h-5 w-5" strokeWidth={1.75} />
             </span>
             <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
-              Gate 1
+              Idea approval
             </span>
           </div>
           <div className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             {analytics.gate1ApprovalRate}%
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)]">
-            Gate 1 pass rate · {analytics.pastGate1} approved
+            Idea approval rate · {analytics.pastGate1} approved
           </div>
         </div>
 
@@ -165,14 +165,14 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
               <Clock className="h-5 w-5" strokeWidth={1.75} />
             </span>
             <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)]">
-              {analytics.gate2Pending} Gate 2
+              {analytics.gate2Pending} Final review
             </span>
           </div>
           <div className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
             {analytics.gate1Pending + analytics.gate2Pending}
           </div>
           <div className="mt-1 text-xs text-[var(--text-secondary)]">
-            Pending approvals · {analytics.gate1Pending} Gate 1
+            Pending approvals · {analytics.gate1Pending} Idea pending
           </div>
         </div>
 
@@ -196,7 +196,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
 
       {/* Asymmetric Split: 2/3 Main Topic Chart + 1/3 Team Workload List */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <section className="studio-surface rounded-2xl border p-5 lg:col-span-2">
+        <section className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs lg:col-span-2">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Mental health topic coverage
           </h2>
@@ -233,7 +233,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
           </div>
         </section>
 
-        <section className="studio-surface rounded-2xl border p-5">
+        <section className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Team workload
           </h2>
@@ -259,7 +259,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
 
       {/* Format Mix + Next Actions */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <section className="studio-surface rounded-2xl border p-5">
+        <section className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
           <h2 className="mb-4 text-base font-semibold text-[var(--text-primary)]">
             Format mix
           </h2>
@@ -292,7 +292,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
           </div>
         </section>
 
-        <section className="studio-surface rounded-2xl border p-5">
+        <section className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
           <h2 className="mb-4 text-base font-semibold text-[var(--text-primary)]">
             Recommended next actions
           </h2>
