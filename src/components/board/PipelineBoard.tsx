@@ -227,7 +227,7 @@ export function PipelineBoard({
         return (
           <section
             key={col.title}
-            className="studio-raised flex w-72 shrink-0 flex-col rounded-2xl border"
+            className="studio-raised flex w-72 shrink-0 flex-col rounded-2xl border border-[var(--border-strong)] shadow-xs"
           >
             <header className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
               <div className="flex items-center gap-2">
@@ -236,14 +236,14 @@ export function PipelineBoard({
                   {col.title}
                 </h2>
               </div>
-              <span className="font-mono-meta rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] text-[var(--text-muted)]">
+              <span className="font-mono-meta rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
                 {colItems.length}
               </span>
             </header>
 
             <div className="flex flex-col gap-2.5 p-2.5">
               {visibleItems.length === 0 ? (
-                <div className="studio-surface rounded-xl border border-dashed p-4 text-center text-xs text-[var(--text-muted)]">
+                <div className="studio-surface rounded-xl border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--text-muted)]">
                   No items
                 </div>
               ) : (
@@ -254,7 +254,7 @@ export function PipelineBoard({
                       key={item.id}
                       type="button"
                       onClick={() => onSelectItem(item)}
-                      className="studio-surface group w-full space-y-2 rounded-xl border p-2.5 text-left transition-colors duration-150 hover:border-[var(--accent-border)] hover:bg-[var(--bg-hover)]"
+                      className="studio-surface group w-full space-y-2 rounded-xl border border-[var(--border-strong)] p-2.5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)] hover:bg-[var(--bg-hover)]"
                     >
                       <ContentThumbnail
                         format={item.format}

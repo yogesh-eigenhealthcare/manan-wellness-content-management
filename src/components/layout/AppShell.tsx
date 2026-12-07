@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,13 +10,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Plus,
   Search,
   Settings,
   X,
 } from "lucide-react";
 import { LoginScreen } from "@/components/auth/LoginScreen";
-import { SubmitIdeaModal } from "@/components/modals/SubmitIdeaModal";
 import { StudioLogo } from "@/components/ui/StudioLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useContent } from "@/contexts/ContentContext";
@@ -29,8 +27,30 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const content = useContent();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [submitOpen, setSubmitOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState("");
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileMenuOpen]);
 
   const pendingApprovalsCount = useMemo(
     () =>
@@ -167,8 +187,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
       </div>
 
-      {/* Bottom Settings + Account Footer */}
-      <div className="space-y-1 border-t border-[var(--border-subtle)] pt-3">
+      {/* Bottom Settings Link */}
+      <div className="border-t border-[var(--border-subtle)] pt-3">
         <Link
           href="/settings"
           aria-current={isSettingsActive ? "page" : undefined}
@@ -187,24 +207,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           />
           <span>Settings</span>
         </Link>
-
-        <div className="flex h-10 items-center justify-between gap-2 rounded-lg px-3 text-xs text-[var(--text-secondary)]">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="studio-raised flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px] font-medium text-[var(--text-primary)]">
-              {initials}
-            </span>
-            <span className="truncate">{profile?.displayName ?? "Team user"}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            aria-label="Sign out"
-            title="Sign out"
-            className="rounded-md p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-          >
-            <LogOut className="h-4 w-4" strokeWidth={1.5} />
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -255,16 +257,76 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </form>
         </search>
 
-        {/* Right Primary Create Action */}
-        <div className="flex items-center gap-2">
+        {/* Right User Profile Avatar */}
+        <div ref={profileMenuRef} className="relative flex items-center">
           <button
             type="button"
-            onClick={() => setSubmitOpen(true)}
-            className="studio-btn-accent inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium"
+            onClick={() => setProfileMenuOpen((prev) => !prev)}
+            aria-label="Open profile menu"
+            aria-expanded={profileMenuOpen}
+            aria-haspopup="menu"
+            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--bg-raised)] text-sm font-semibold text-[var(--text-primary)] shadow-xs transition-transform duration-150 hover:scale-105 hover:border-[var(--accent)]"
           >
-            <Plus className="h-4 w-4" strokeWidth={1.75} />
-            <span>Create</span>
+            {profile?.photoURL || user.photoURL ? (
+              <img
+                src={profile?.photoURL || user.photoURL || ""}
+                alt={profile?.displayName || "Profile avatar"}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{initials}</span>
+            )}
           </button>
+
+          {profileMenuOpen ? (
+            <div
+              role="menu"
+              className="studio-surface absolute right-0 top-11 z-50 w-60 rounded-2xl border border-[var(--border-strong)] p-2 shadow-lg"
+            >
+              <div className="border-b border-[var(--border-subtle)] px-3 py-2.5">
+                <p className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                  {profile?.displayName || user.displayName || "Team user"}
+                </p>
+                <p className="truncate text-xs text-[var(--text-muted)]">
+                  {profile?.email || user.email || ""}
+                </p>
+                <span className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[var(--bg-raised)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent-text)]">
+                  <span
+                    className="inline-block h-1.5 w-1.5 rounded-full"
+                    style={{
+                      backgroundColor: isManager ? "var(--positive)" : "var(--accent)",
+                    }}
+                  />
+                  {isManager ? "Manager" : "Team member"}
+                </span>
+              </div>
+
+              <div className="mt-1 space-y-0.5">
+                <Link
+                  href="/settings"
+                  role="menuitem"
+                  onClick={() => setProfileMenuOpen(false)}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                >
+                  <Settings className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
+                  <span>Settings</span>
+                </Link>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    void signOut();
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium text-[var(--danger)] transition-colors hover:bg-[var(--bg-hover)]"
+                >
+                  <LogOut className="h-4 w-4" strokeWidth={1.5} />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -305,13 +367,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-
-      <SubmitIdeaModal
-        open={submitOpen}
-        onClose={() => setSubmitOpen(false)}
-        hashtagPresets={content.hashtagPresets}
-        onSubmit={content.submitIdea}
-      />
     </div>
   );
 }

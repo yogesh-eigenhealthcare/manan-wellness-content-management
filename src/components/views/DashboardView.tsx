@@ -156,18 +156,18 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Friendly Pastel Summary Strip (Image 1 aesthetic) */}
+      {/* Summary Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <button
           type="button"
           onClick={() => onNavigate("content")}
-          className="rounded-2xl bg-[var(--pastel-mint)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <CheckCircle2 className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#16a34a] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
               {stats.ready} ready
             </span>
           </div>
@@ -182,13 +182,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate("board")}
-          className="rounded-2xl bg-[var(--pastel-sky)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <Film className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
               Active
             </span>
           </div>
@@ -203,13 +203,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate("board")}
-          className="rounded-2xl bg-[var(--pastel-rose)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <Clock className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#dc2626] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)]">
               {stats.gate2} final
             </span>
           </div>
@@ -224,13 +224,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate("insights")}
-          className="rounded-2xl bg-[var(--pastel-lavender)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <Layers className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#16a34a] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
               All formats
             </span>
           </div>
