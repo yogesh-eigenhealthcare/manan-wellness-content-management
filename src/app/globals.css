@@ -48,86 +48,86 @@
   accent-color: #1a9cf9;
 
   @media (prefers-color-scheme: dark) {
-    --bg-deep: #151a20;
-    --bg-app: #090b0e;
-    --bg-surface: #1d242d;
-    --bg-raised: #26303c;
-    --bg-hover: #3d4c5e;
+    --bg-deep: #151619;
+    --bg-app: #101114;
+    --bg-surface: #181a1f;
+    --bg-raised: #22252b;
+    --bg-hover: #2b2f37;
 
-    --text-primary: #b2bbc6;
-    --text-secondary: #a3adbb;
-    --text-muted: #909dad;
+    --text-primary: #f3f4f6;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
 
-    --border-subtle: rgba(144, 157, 173, 0.16);
-    --border-strong: rgba(178, 187, 198, 0.28);
+    --border-subtle: rgba(243, 244, 246, 0.09);
+    --border-strong: rgba(243, 244, 246, 0.18);
 
-    --accent: #546881;
-    --accent-hover: #47586e;
-    --accent-ink: #ffffff;
-    --accent-soft: rgba(84, 104, 129, 0.25);
-    --accent-text: #b2bbc6;
-    --accent-border: rgba(144, 157, 173, 0.4);
+    --accent: #f2d9dc;
+    --accent-hover: #f7e6e8;
+    --accent-ink: #111827;
+    --accent-soft: rgba(251, 246, 238, 0.1);
+    --accent-text: #f3c68f;
+    --accent-border: rgba(243, 198, 143, 0.35);
 
-    --secondary: #3d4c5e;
-    --secondary-hover: #47586e;
-    --secondary-ink: #b2bbc6;
-    --secondary-soft: rgba(61, 76, 94, 0.4);
-    --secondary-border: #546881;
+    --secondary: #d9f2d8;
+    --secondary-hover: #e5f7e4;
+    --secondary-ink: #111827;
+    --secondary-soft: rgba(217, 242, 216, 0.14);
+    --secondary-border: rgba(217, 242, 216, 0.38);
 
-    --pastel-mint: rgba(84, 104, 129, 0.22);
-    --pastel-sky: rgba(71, 88, 110, 0.26);
-    --pastel-rose: rgba(61, 76, 94, 0.35);
-    --pastel-lavender: rgba(84, 104, 129, 0.2);
-    --pastel-cream: rgba(84, 104, 129, 0.24);
-    --icon-indigo: #b2bbc6;
+    --pastel-mint: rgba(134, 239, 172, 0.14);
+    --pastel-sky: rgba(125, 211, 252, 0.14);
+    --pastel-rose: rgba(253, 164, 175, 0.14);
+    --pastel-lavender: rgba(196, 181, 253, 0.14);
+    --pastel-cream: rgba(251, 246, 238, 0.1);
+    --icon-indigo: #a5b4fc;
 
     --positive: #4ade80;
     --warning: #fbbf24;
     --danger: #f87171;
 
-    accent-color: #546881;
+    accent-color: #4f46e5;
   }
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
-    --bg-deep: #151a20;
-    --bg-app: #090b0e;
-    --bg-surface: #1d242d;
-    --bg-raised: #26303c;
-    --bg-hover: #3d4c5e;
+    --bg-deep: #151619;
+    --bg-app: #101114;
+    --bg-surface: #181a1f;
+    --bg-raised: #22252b;
+    --bg-hover: #2b2f37;
 
-    --text-primary: #b2bbc6;
-    --text-secondary: #a3adbb;
-    --text-muted: #909dad;
+    --text-primary: #f3f4f6;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
 
-    --border-subtle: rgba(144, 157, 173, 0.16);
-    --border-strong: rgba(178, 187, 198, 0.28);
+    --border-subtle: rgba(243, 244, 246, 0.09);
+    --border-strong: rgba(243, 244, 246, 0.18);
 
-    --accent: #546881;
-    --accent-hover: #47586e;
-    --accent-ink: #ffffff;
-    --accent-soft: rgba(84, 104, 129, 0.25);
-    --accent-text: #b2bbc6;
-    --accent-border: rgba(144, 157, 173, 0.4);
+    --accent: #f2d9dc;
+    --accent-hover: #f7e6e8;
+    --accent-ink: #111827;
+    --accent-soft: rgba(251, 246, 238, 0.1);
+    --accent-text: #f3c68f;
+    --accent-border: rgba(243, 198, 143, 0.35);
 
-    --secondary: #3d4c5e;
-    --secondary-hover: #47586e;
-    --secondary-ink: #b2bbc6;
-    --secondary-soft: rgba(61, 76, 94, 0.4);
-    --secondary-border: #546881;
+    --secondary: #d9f2d8;
+    --secondary-hover: #e5f7e4;
+    --secondary-ink: #111827;
+    --secondary-soft: rgba(217, 242, 216, 0.14);
+    --secondary-border: rgba(217, 242, 216, 0.38);
 
-    --pastel-mint: rgba(84, 104, 129, 0.22);
-    --pastel-sky: rgba(71, 88, 110, 0.26);
-    --pastel-rose: rgba(61, 76, 94, 0.35);
-    --pastel-lavender: rgba(84, 104, 129, 0.2);
-    --pastel-cream: rgba(84, 104, 129, 0.24);
-    --icon-indigo: #b2bbc6;
+    --pastel-mint: rgba(134, 239, 172, 0.14);
+    --pastel-sky: rgba(125, 211, 252, 0.14);
+    --pastel-rose: rgba(253, 164, 175, 0.14);
+    --pastel-lavender: rgba(196, 181, 253, 0.14);
+    --pastel-cream: rgba(251, 246, 238, 0.1);
+    --icon-indigo: #a5b4fc;
 
     --positive: #4ade80;
     --warning: #fbbf24;
     --danger: #f87171;
 
-    accent-color: #546881;
+    accent-color: #4f46e5;
   }
 
   &:has(> head > meta[name="color-scheme"][content="light"]) {

@@ -28,7 +28,7 @@ export function StudioLogo({
   return (
     <div className={`relative inline-flex items-center ${className}`}>
       <div
-        className={`${dimensions.box} flex items-center justify-center rounded-xl border border-[#B8E0FD] bg-[#E8F5FE] text-[#1475BB] shadow-xs transition-transform duration-150 group-hover:scale-105 dark:border-[#3D4C5E] dark:bg-[#1D242D] dark:text-[#B2BBC6]`}
+        className={`${dimensions.box} flex items-center justify-center rounded-xl border border-[#B8E0FD] bg-[#E8F5FE] text-[#1475BB] shadow-xs transition-transform duration-150 group-hover:scale-105 dark:border-[rgba(242,217,220,0.25)] dark:bg-[#1E1F24] dark:text-[#F3C68F]`}
         aria-hidden="true"
       >
         <svg
@@ -48,7 +48,7 @@ export function StudioLogo({
             rx="5"
             stroke="currentColor"
             strokeWidth="1.8"
-            className="text-[#1475BB] opacity-85 dark:text-[#B2BBC6]"
+            className="text-[#1475BB] opacity-85 dark:text-[#F3C68F] dark:opacity-80"
           />
 
           {/* Film / Studio reel notches */}
@@ -60,7 +60,7 @@ export function StudioLogo({
             stroke="currentColor"
             strokeWidth="1.6"
             strokeLinecap="round"
-            className="text-[#1475BB] opacity-45 dark:text-[#909DAD]"
+            className="text-[#1475BB] opacity-45 dark:text-[#F3C68F] dark:opacity-40"
           />
           <line
             x1="16.5"
@@ -70,23 +70,23 @@ export function StudioLogo({
             stroke="currentColor"
             strokeWidth="1.6"
             strokeLinecap="round"
-            className="text-[#1475BB] opacity-45 dark:text-[#909DAD]"
+            className="text-[#1475BB] opacity-45 dark:text-[#F3C68F] dark:opacity-40"
           />
 
           {/* Friendly soft play triangle */}
           <path
             d="M10 8.5L16 12L10 15.5V8.5Z"
             fill="currentColor"
-            className="text-[#1A9CF9] dark:text-[#B2BBC6]"
+            className="text-[#1A9CF9] dark:text-[#F3C68F]"
           />
 
           {/* Accent dot */}
-          <circle cx="18" cy="6.5" r="1.3" fill="#1A9CF9" className="dark:fill-[#546881]" />
+          <circle cx="18" cy="6.5" r="1.3" fill="#1A9CF9" className="dark:fill-[#E11D48]" />
         </svg>
       </div>
 
       {withBadge ? (
-        <span className="font-mono-meta absolute -bottom-1 -right-1.5 rounded-full bg-[#1475BB] px-1 py-0.2 text-[9px] font-bold tracking-wider text-white uppercase shadow-xs dark:bg-[#546881]">
+        <span className="font-mono-meta absolute -bottom-1 -right-1.5 rounded-full bg-[#1475BB] px-1 py-0.2 text-[9px] font-bold tracking-wider text-white uppercase shadow-xs dark:bg-[#8A5A2B]">
           Pro
         </span>
       ) : null}
