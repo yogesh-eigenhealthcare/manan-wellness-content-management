@@ -9,6 +9,11 @@ import { SubmitIdeaModal } from "@/components/modals/SubmitIdeaModal";
 import { useContent } from "@/contexts/ContentContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import {
+  CONTENT_SORT_OPTIONS,
+  sortContentItems,
+  type ContentSortOption,
+} from "@/lib/date";
+import {
   FORMAT_OPTIONS,
   TEAM_ASSIGNEE_OPTIONS,
   TOPIC_OPTIONS,
@@ -24,6 +29,7 @@ export default function BoardPage() {
   const [boardTopic, setBoardTopic] = useState("all");
   const [boardAssignee, setBoardAssignee] = useState("all");
   const [boardEffort, setBoardEffort] = useState("all");
+  const [boardSort, setBoardSort] = useState<ContentSortOption>("date_asc");
   const [showParked, setShowParked] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
 
@@ -31,7 +37,7 @@ export default function BoardPage() {
 
   const boardFilteredItems = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
-    return content.items.filter((item) => {
+    const matched = content.items.filter((item) => {
       if (boardFormat !== "all" && item.format !== boardFormat) return false;
       if (boardTopic !== "all" && item.topicType !== boardTopic) return false;
       if (boardEffort !== "all" && item.effortLevel !== boardEffort) return false;
@@ -56,6 +62,7 @@ export default function BoardPage() {
       }
       return true;
     });
+    return sortContentItems(matched, boardSort);
   }, [
     content.items,
     boardFormat,
@@ -63,6 +70,7 @@ export default function BoardPage() {
     boardEffort,
     boardAssignee,
     debouncedSearch,
+    boardSort,
   ]);
 
   return (
@@ -95,7 +103,7 @@ export default function BoardPage() {
         <search>
           <form
             onSubmit={(e) => e.preventDefault()}
-            className="studio-surface grid grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-6"
+            className="studio-surface grid grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-7"
           >
             <div className="relative lg:col-span-2">
               <Search
@@ -163,6 +171,18 @@ export default function BoardPage() {
               <option value="low">Low effort</option>
               <option value="high">High effort</option>
               <option value="general">General</option>
+            </select>
+            <select
+              aria-label="Sort board"
+              value={boardSort}
+              onChange={(e) => setBoardSort(e.target.value as ContentSortOption)}
+              className="studio-input h-9 rounded-xl border px-3 text-sm"
+            >
+              {CONTENT_SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
           </form>
         </search>

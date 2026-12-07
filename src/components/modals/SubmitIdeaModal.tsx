@@ -38,6 +38,7 @@ export function SubmitIdeaModal({
   const [scriptUrl, setScriptUrl] = useState("");
   const [hashtagsRaw, setHashtagsRaw] = useState("");
   const [assignedTo, setAssignedTo] = useState<string[]>([]);
+  const [isPriority, setIsPriority] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -60,6 +61,7 @@ export function SubmitIdeaModal({
     setScriptUrl("");
     setHashtagsRaw("");
     setAssignedTo([]);
+    setIsPriority(false);
     setError(null);
   };
 
@@ -92,6 +94,7 @@ export function SubmitIdeaModal({
         hashtags,
         assignedTo,
         targetPostDate: null,
+        isPriority,
       });
       resetForm();
       onClose();
@@ -107,7 +110,7 @@ export function SubmitIdeaModal({
       open={open}
       onClose={onClose}
       titleId="submit-idea-title"
-      title="Submit new content idea (Gate 1)"
+      title="Submit new content idea"
       subtitle="Share a reference link and adaptation note for manager approval"
       maxWidthClass="max-w-4xl"
     >
@@ -370,6 +373,23 @@ export function SubmitIdeaModal({
           </div>
 
           <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+            <label className="studio-raised flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-xs">
+              <div>
+                <span className="font-medium text-[var(--text-primary)]">
+                  Mark as priority for review
+                </span>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Highlights this idea at the top of the manager dashboard review queue.
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={isPriority}
+                onChange={(e) => setIsPriority(e.target.checked)}
+                className="h-4 w-4 rounded accent-[var(--accent)]"
+              />
+            </label>
+
             {error ? (
               <div
                 role="alert"

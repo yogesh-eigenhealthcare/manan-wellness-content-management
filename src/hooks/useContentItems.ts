@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { getTodayDateString } from "@/lib/date";
 import type { PreparedDraftFile } from "@/lib/fileUpload";
 import type {
   CommentActionType,
@@ -41,6 +42,7 @@ export interface SubmitIdeaInput {
   hashtags: string[];
   assignedTo: string[];
   targetPostDate: string | null;
+  isPriority?: boolean;
 }
 
 export function useContentItems() {
@@ -142,6 +144,8 @@ export function useContentItems() {
       hashtags: input.hashtags,
       assignedTo: input.assignedTo,
       targetPostDate: input.targetPostDate || null,
+      submittedDate: getTodayDateString(),
+      isPriority: Boolean(input.isPriority),
       latestDraftUrl: null,
       latestDraftKind: null,
       latestDraftName: null,
@@ -377,6 +381,7 @@ export function useContentItems() {
         | "hashtags"
         | "assignedTo"
         | "targetPostDate"
+        | "isPriority"
       >
     >
   ) => {

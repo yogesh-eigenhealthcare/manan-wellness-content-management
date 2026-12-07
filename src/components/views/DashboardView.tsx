@@ -101,11 +101,24 @@ export function DashboardView({
     };
   }, [items]);
 
+  const priorityQueue = useMemo(() => {
+    return items.filter(
+      (i) =>
+        Boolean(i.isPriority) &&
+        (isGate1Pending(i.status) || isGate2Pending(i.status))
+    );
+  }, [items]);
+
+  const hasPriorityForReview = priorityQueue.length > 0;
+
   const approvalQueue = useMemo(() => {
+    if (hasPriorityForReview) {
+      return priorityQueue.slice(0, 5);
+    }
     const gate2Items = items.filter((i) => isGate2Pending(i.status));
     const gate1Items = items.filter((i) => isGate1Pending(i.status));
     return [...gate2Items, ...gate1Items].slice(0, 5);
-  }, [items]);
+  }, [items, priorityQueue, hasPriorityForReview]);
 
   const newestIdeas = useMemo(() => {
     return [...items].sort((a, b) => b.serialNo - a.serialNo).slice(0, 4);
@@ -156,18 +169,18 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Friendly Pastel Summary Strip (Image 1 aesthetic) */}
+      {/* Summary Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <button
           type="button"
           onClick={() => onNavigate("content")}
-          className="rounded-2xl bg-[var(--pastel-mint)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <CheckCircle2 className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#16a34a] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
               {stats.ready} ready
             </span>
           </div>
@@ -182,13 +195,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate("board")}
-          className="rounded-2xl bg-[var(--pastel-sky)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <Film className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
               Active
             </span>
           </div>
@@ -203,13 +216,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate("board")}
-          className="rounded-2xl bg-[var(--pastel-rose)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <Clock className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#dc2626] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)]">
               {stats.gate2} final
             </span>
           </div>
@@ -224,13 +237,13 @@ export function DashboardView({
         <button
           type="button"
           onClick={() => onNavigate("insights")}
-          className="rounded-2xl bg-[var(--pastel-lavender)] p-5 text-left transition-transform duration-150 hover:-translate-y-0.5"
+          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-[var(--icon-indigo)] shadow-xs dark:bg-[var(--bg-surface)]">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
               <Layers className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-[#16a34a] dark:bg-[var(--bg-surface)]">
+            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
               All formats
             </span>
           </div>
@@ -245,20 +258,24 @@ export function DashboardView({
 
       {/* YouTube Studio 3-Column Grid */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        {/* Column 1: Awaiting Manager Review */}
+        {/* Column 1: Priority for Review (if any) or Awaiting Manager Review */}
         <section className="studio-surface rounded-2xl border p-5">
           <div className="mb-4 flex items-baseline justify-between gap-2">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              {isManager ? "Needs your approval" : "Awaiting manager review"}
+              {hasPriorityForReview
+                ? "Priority for review"
+                : isManager
+                  ? "Needs your approval"
+                  : "Awaiting manager review"}
             </h2>
             <span className="font-mono-meta rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
-              {stats.gate1 + stats.gate2}
+              {hasPriorityForReview ? priorityQueue.length : stats.gate1 + stats.gate2}
             </span>
           </div>
 
           {approvalQueue.length === 0 ? (
             <div className="studio-raised rounded-xl border border-dashed p-6 text-center text-sm text-[var(--text-muted)]">
-              No pending Gate 1 or Gate 2 reviews
+              No pending idea or final reviews
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-subtle)]">
@@ -294,6 +311,11 @@ export function DashboardView({
                           className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
                         />
                         <span>{meta.shortLabel}</span>
+                        {item.isPriority ? (
+                          <span className="ml-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                            Priority
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </button>
@@ -331,7 +353,7 @@ export function DashboardView({
               Stage summary
             </div>
             <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Gate 1 · Ideas pending</span>
+              <span>Idea pending</span>
               <span className="font-mono-meta text-[var(--text-primary)]">
                 {stats.gate1}
               </span>
@@ -343,7 +365,7 @@ export function DashboardView({
               </span>
             </div>
             <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Gate 2 · Drafts in review</span>
+              <span>Final review</span>
               <span className="font-mono-meta text-[var(--text-primary)]">
                 {stats.gate2}
               </span>

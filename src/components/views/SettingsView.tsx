@@ -135,7 +135,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
             Team roles and permissions
           </h2>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Everyone can sign in and submit drafts; only Managers approve Gate 1 and Gate 2.
+            Everyone can sign in and submit drafts; only Managers approve pending ideas and final reviews.
           </p>
         </div>
 

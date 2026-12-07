@@ -50,7 +50,7 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
       onClose={onClose}
       titleId="team-roles-title"
       title="Team Directory & Manager Roles"
-      subtitle="Everyone can sign in to collaborate; only Managers can approve ideas (Gate 1) and final videos (Gate 2)."
+      subtitle="Everyone can sign in to collaborate; only Managers can approve pending ideas and final review drafts."
       maxWidthClass="max-w-3xl"
     >
       <div className="space-y-5">

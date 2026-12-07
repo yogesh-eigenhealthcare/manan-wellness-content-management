@@ -14,7 +14,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
   idea_pending: {
     value: "idea_pending",
     label: "Idea pending approval",
-    shortLabel: "Gate 1 review",
+    shortLabel: "Idea pending",
     description: "Waiting for Marketing Manager to approve this reference idea.",
     stage: "gate1",
     dotClass: "bg-amber-500",
@@ -24,7 +24,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     value: "idea_rejected",
     label: "Idea parked",
     shortLabel: "Parked",
-    description: "Declined at Gate 1. Team can revise notes and re-submit.",
+    description: "Declined at idea review. Team can revise notes and re-submit.",
     stage: "gate1",
     dotClass: "bg-rose-500",
     badgeClass: "status-pill-rose",
@@ -50,7 +50,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
   draft_review: {
     value: "draft_review",
     label: "Final video review",
-    shortLabel: "Gate 2 review",
+    shortLabel: "Final review",
     description: "Draft submitted. Waiting for Manager approval before posting.",
     stage: "gate2",
     dotClass: "bg-rose-400",
