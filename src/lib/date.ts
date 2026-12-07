@@ -10,8 +10,8 @@ export type ContentSortOption =
 export const CONTENT_SORT_OPTIONS: { value: ContentSortOption; label: string }[] = [
   { value: "date_desc", label: "Newest submitted" },
   { value: "date_asc", label: "Oldest submitted" },
-  { value: "serial_desc", label: "# High to low" },
-  { value: "serial_asc", label: "# Low to high" },
+  { value: "serial_desc", label: "Item # (High to low)" },
+  { value: "serial_asc", label: "Item # (Low to high)" },
   { value: "title_asc", label: "Title A–Z" },
 ];
 

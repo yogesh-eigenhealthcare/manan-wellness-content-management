@@ -283,12 +283,6 @@ export function PipelineBoard({
                           <span className="font-mono-meta mr-1">#{item.serialNo}</span>·{" "}
                           {item.topicType}
                         </span>
-                        <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[var(--text-secondary)]">
-                          <span
-                            className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
-                          />
-                          {meta.shortLabel}
-                        </span>
                       </div>
 
                       <div className="line-clamp-2 text-sm font-medium text-[var(--text-primary)]">
@@ -296,10 +290,13 @@ export function PipelineBoard({
                       </div>
 
                       <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
-                        <span className="truncate capitalize">
-                          {item.assignedTo.length > 0
-                            ? item.assignedTo.join(", ")
-                            : "Unassigned"}
+                        <span
+                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
+                        >
+                          <span
+                            className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
+                          />
+                          {meta.shortLabel}
                         </span>
                         <div className="flex shrink-0 items-center gap-1.5">
                           <span className="font-mono-meta text-[10px] text-[var(--text-muted)]">
