@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ExternalLink, MessageSquare } from "lucide-react";
+import { ArrowLeft, ExternalLink, MessageSquare } from "lucide-react";
 import { ContentThumbnail } from "@/components/video/ContentThumbnail";
 import { formatSubmittedDate } from "@/lib/date";
 import { STATUS_META } from "@/lib/workflow";
@@ -19,7 +19,6 @@ interface PipelineBoardProps {
 }
 
 const INITIAL_COLUMN_ITEMS = 4;
-const LOAD_MORE_STEP = 6;
 
 const KANBAN_COLUMNS: {
   title: string;
@@ -64,7 +63,7 @@ export function PipelineBoard({
   showParked = false,
   onSelectItem,
 }: PipelineBoardProps) {
-  const [visibleCounts, setVisibleCounts] = useState<Record<string, number>>({});
+  const [expandedColumn, setExpandedColumn] = useState<string | null>(null);
 
   if (viewMode === "table") {
     return (
@@ -214,26 +213,122 @@ export function PipelineBoard({
       ]
     : KANBAN_COLUMNS;
 
-  const handleShowMore = (colTitle: string) => {
-    setVisibleCounts((prev) => ({
-      ...prev,
-      [colTitle]: (prev[colTitle] ?? INITIAL_COLUMN_ITEMS) + LOAD_MORE_STEP,
-    }));
+  const getColumnItems = (col: (typeof columns)[number]) => {
+    const rawColItems = items.filter((it) => col.statuses.includes(it.status));
+    return col.title === "Approved and in production"
+      ? [
+          ...rawColItems.filter((it) => it.status === "in_production"),
+          ...rawColItems.filter((it) => it.status !== "in_production"),
+        ]
+      : rawColItems;
   };
+
+  const renderCard = (item: ContentItem) => {
+    const meta = STATUS_META[item.status];
+    return (
+      <button
+        key={item.id}
+        type="button"
+        onClick={() => onSelectItem(item)}
+        className="group w-full space-y-2 rounded-xl border border-[#9FD0FB] bg-white p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#F5FAFF] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38]"
+      >
+        <ContentThumbnail
+          format={item.format}
+          referenceUrl={item.referenceUrl}
+          referenceBackupUrl={item.referenceBackupUrl}
+          latestDraftUrl={item.latestDraftUrl}
+          latestDraftKind={item.latestDraftKind}
+          title={item.title}
+          size="card"
+        />
+
+        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+          <span className="truncate">
+            <span className="font-mono-meta mr-1">#{item.serialNo}</span>·{" "}
+            {item.topicType}
+          </span>
+        </div>
+
+        <div className="line-clamp-2 text-sm font-medium text-[var(--text-primary)]">
+          {item.title}
+        </div>
+
+        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
+          >
+            <span
+              className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
+            />
+            {meta.shortLabel}
+          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="font-mono-meta text-[10px] text-[var(--text-muted)]">
+              {formatSubmittedDate(item)}
+            </span>
+            {item.latestDraftVersion > 0 ? (
+              <span className="font-mono-meta rounded bg-[var(--bg-raised)] px-1.5 py-0.5 text-[11px] text-[var(--text-primary)]">
+                v{item.latestDraftVersion}
+              </span>
+            ) : null}
+            {item.gate2Feedback && item.status === "changes_requested" ? (
+              <MessageSquare
+                className="h-3.5 w-3.5 text-[var(--warning)]"
+                strokeWidth={1.5}
+              />
+            ) : null}
+          </div>
+        </div>
+      </button>
+    );
+  };
+
+  const expandedCol = expandedColumn
+    ? columns.find((c) => c.title === expandedColumn) ?? null
+    : null;
+
+  if (expandedCol) {
+    const colItems = getColumnItems(expandedCol);
+    return (
+      <section className="rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 p-4 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setExpandedColumn(null)}
+              className="studio-surface inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span>All categories</span>
+            </button>
+            <span className={`inline-block h-2.5 w-2.5 rounded-full ${expandedCol.dotClass}`} />
+            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+              {expandedCol.title}
+            </h2>
+            <span className="font-mono-meta rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
+              {colItems.length}
+            </span>
+          </div>
+        </header>
+
+        {colItems.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#9FD0FB] bg-white/80 p-8 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
+            No items
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {colItems.map(renderCard)}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className="flex items-start gap-4 overflow-x-auto pb-4">
       {columns.map((col) => {
-        const rawColItems = items.filter((it) => col.statuses.includes(it.status));
-        const colItems =
-          col.title === "Approved and in production"
-            ? [
-                ...rawColItems.filter((it) => it.status === "in_production"),
-                ...rawColItems.filter((it) => it.status !== "in_production"),
-              ]
-            : rawColItems;
-        const limit = visibleCounts[col.title] ?? INITIAL_COLUMN_ITEMS;
-        const visibleItems = colItems.slice(0, limit);
+        const colItems = getColumnItems(col);
+        const visibleItems = colItems.slice(0, INITIAL_COLUMN_ITEMS);
         const remaining = colItems.length - visibleItems.length;
 
         return (
@@ -259,71 +354,13 @@ export function PipelineBoard({
                   No items
                 </div>
               ) : (
-                visibleItems.map((item) => {
-                  const meta = STATUS_META[item.status];
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => onSelectItem(item)}
-                      className="group w-full space-y-2 rounded-xl border border-[#9FD0FB] bg-white p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#F5FAFF] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38]"
-                    >
-                      <ContentThumbnail
-                        format={item.format}
-                        referenceUrl={item.referenceUrl}
-                        referenceBackupUrl={item.referenceBackupUrl}
-                        latestDraftUrl={item.latestDraftUrl}
-                        latestDraftKind={item.latestDraftKind}
-                        title={item.title}
-                        size="card"
-                      />
-
-                      <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                        <span className="truncate">
-                          <span className="font-mono-meta mr-1">#{item.serialNo}</span>·{" "}
-                          {item.topicType}
-                        </span>
-                      </div>
-
-                      <div className="line-clamp-2 text-sm font-medium text-[var(--text-primary)]">
-                        {item.title}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
-                        <span
-                          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
-                        >
-                          <span
-                            className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
-                          />
-                          {meta.shortLabel}
-                        </span>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <span className="font-mono-meta text-[10px] text-[var(--text-muted)]">
-                            {formatSubmittedDate(item)}
-                          </span>
-                          {item.latestDraftVersion > 0 ? (
-                            <span className="font-mono-meta rounded bg-[var(--bg-raised)] px-1.5 py-0.5 text-[11px] text-[var(--text-primary)]">
-                              v{item.latestDraftVersion}
-                            </span>
-                          ) : null}
-                          {item.gate2Feedback && item.status === "changes_requested" ? (
-                            <MessageSquare
-                              className="h-3.5 w-3.5 text-[var(--warning)]"
-                              strokeWidth={1.5}
-                            />
-                          ) : null}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })
+                visibleItems.map(renderCard)
               )}
 
               {remaining > 0 ? (
                 <button
                   type="button"
-                  onClick={() => handleShowMore(col.title)}
+                  onClick={() => setExpandedColumn(col.title)}
                   className="studio-btn-secondary h-8 w-full rounded-full text-xs font-medium"
                 >
                   Show more ({remaining})
