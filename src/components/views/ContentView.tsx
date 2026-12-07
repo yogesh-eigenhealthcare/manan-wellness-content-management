@@ -12,6 +12,11 @@ import {
 import { PipelineBoard } from "@/components/board/PipelineBoard";
 import { useDebounce } from "@/hooks/useDebounce";
 import {
+  CONTENT_SORT_OPTIONS,
+  sortContentItems,
+  type ContentSortOption,
+} from "@/lib/date";
+import {
   FORMAT_OPTIONS,
   TEAM_ASSIGNEE_OPTIONS,
   TOPIC_OPTIONS,
@@ -103,6 +108,7 @@ export function ContentView({
   const [topicFilter, setTopicFilter] = useState("all");
   const [assigneeFilter, setAssigneeFilter] = useState("all");
   const [effortFilter, setEffortFilter] = useState("all");
+  const [sortBy, setSortBy] = useState<ContentSortOption>("date_desc");
 
   const [pageSize, setPageSize] = useState(15);
   const [currentPage, setCurrentPage] = useState(1);
@@ -120,7 +126,7 @@ export function ContentView({
 
   const filteredItems = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
-    return items.filter((item) => {
+    const matched = items.filter((item) => {
       if (formatTab !== "all" && item.format !== formatTab) return false;
 
       if (activeStageStatuses && !activeStageStatuses.includes(item.status)) {
@@ -153,6 +159,7 @@ export function ContentView({
 
       return true;
     });
+    return sortContentItems(matched, sortBy);
   }, [
     items,
     formatTab,
@@ -161,6 +168,7 @@ export function ContentView({
     effortFilter,
     assigneeFilter,
     debouncedSearch,
+    sortBy,
   ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
@@ -259,7 +267,7 @@ export function ContentView({
       <search>
         <form
           onSubmit={(e) => e.preventDefault()}
-          className="studio-surface grid grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-5"
+          className="studio-surface grid grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-6"
         >
           <div className="relative lg:col-span-2">
             <Search
@@ -315,6 +323,19 @@ export function ContentView({
             <option value="low">Low effort</option>
             <option value="high">High effort</option>
             <option value="general">General</option>
+          </select>
+
+          <select
+            aria-label="Sort content"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as ContentSortOption)}
+            className="studio-input h-9 rounded-xl border px-3 text-sm"
+          >
+            {CONTENT_SORT_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
           </select>
         </form>
       </search>

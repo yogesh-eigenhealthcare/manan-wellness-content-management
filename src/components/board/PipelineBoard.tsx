@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { ExternalLink, MessageSquare } from "lucide-react";
 import { ContentThumbnail } from "@/components/video/ContentThumbnail";
+import { formatSubmittedDate } from "@/lib/date";
 import { STATUS_META } from "@/lib/workflow";
 import {
   formatLabel,
@@ -85,6 +86,7 @@ export function PipelineBoard({
               <th>Status</th>
               <th>Assigned to</th>
               <th>Effort</th>
+              <th>Submitted</th>
               <th>Draft</th>
               <th>Links</th>
             </tr>
@@ -92,7 +94,7 @@ export function PipelineBoard({
           <tbody>
             {items.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-10 text-center text-[var(--text-muted)]">
+                <td colSpan={9} className="py-10 text-center text-[var(--text-muted)]">
                   No content items match the current filters
                 </td>
               </tr>
@@ -157,6 +159,9 @@ export function PipelineBoard({
                     <td data-label="Effort" className="text-xs capitalize">
                       {item.effortLevel}
                     </td>
+                    <td data-label="Submitted" className="font-mono-meta whitespace-nowrap text-xs">
+                      {formatSubmittedDate(item)}
+                    </td>
                     <td data-label="Draft" className="font-mono-meta text-xs">
                       {item.latestDraftVersion > 0 ? `v${item.latestDraftVersion}` : "—"}
                     </td>
@@ -219,7 +224,14 @@ export function PipelineBoard({
   return (
     <div className="flex items-start gap-4 overflow-x-auto pb-4">
       {columns.map((col) => {
-        const colItems = items.filter((it) => col.statuses.includes(it.status));
+        const rawColItems = items.filter((it) => col.statuses.includes(it.status));
+        const colItems =
+          col.title === "Approved and in production"
+            ? [
+                ...rawColItems.filter((it) => it.status === "in_production"),
+                ...rawColItems.filter((it) => it.status !== "in_production"),
+              ]
+            : rawColItems;
         const limit = visibleCounts[col.title] ?? INITIAL_COLUMN_ITEMS;
         const visibleItems = colItems.slice(0, limit);
         const remaining = colItems.length - visibleItems.length;
@@ -227,7 +239,7 @@ export function PipelineBoard({
         return (
           <section
             key={col.title}
-            className="studio-raised flex w-72 shrink-0 flex-col rounded-2xl border border-[var(--border-strong)] shadow-xs"
+            className="flex w-72 shrink-0 flex-col rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
           >
             <header className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
               <div className="flex items-center gap-2">
@@ -243,7 +255,7 @@ export function PipelineBoard({
 
             <div className="flex flex-col gap-2.5 p-2.5">
               {visibleItems.length === 0 ? (
-                <div className="studio-surface rounded-xl border border-dashed border-[var(--border-strong)] p-4 text-center text-xs text-[var(--text-muted)]">
+                <div className="rounded-xl border border-dashed border-[#9FD0FB] bg-white/80 p-4 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
                   No items
                 </div>
               ) : (
@@ -254,7 +266,7 @@ export function PipelineBoard({
                       key={item.id}
                       type="button"
                       onClick={() => onSelectItem(item)}
-                      className="studio-surface group w-full space-y-2 rounded-xl border border-[var(--border-strong)] p-2.5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)] hover:bg-[var(--bg-hover)]"
+                      className="group w-full space-y-2 rounded-xl border border-[#9FD0FB] bg-white p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#F5FAFF] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38]"
                     >
                       <ContentThumbnail
                         format={item.format}
@@ -289,7 +301,10 @@ export function PipelineBoard({
                             ? item.assignedTo.join(", ")
                             : "Unassigned"}
                         </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span className="font-mono-meta text-[10px] text-[var(--text-muted)]">
+                            {formatSubmittedDate(item)}
+                          </span>
                           {item.latestDraftVersion > 0 ? (
                             <span className="font-mono-meta rounded bg-[var(--bg-raised)] px-1.5 py-0.5 text-[11px] text-[var(--text-primary)]">
                               v{item.latestDraftVersion}

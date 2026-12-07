@@ -30,6 +30,7 @@ import {
   type PreparedDraftFile,
 } from "@/lib/fileUpload";
 import { STATUS_META } from "@/lib/workflow";
+import { formatSubmittedDate } from "@/lib/date";
 import {
   FORMAT_OPTIONS,
   TEAM_ASSIGNEE_OPTIONS,
@@ -453,6 +454,9 @@ export function ContentDetailView({
               </span>
               <span className="studio-raised rounded-full border px-2.5 py-0.5 capitalize">
                 {item.effortLevel} effort
+              </span>
+              <span className="font-mono-meta studio-raised rounded-full border px-2.5 py-0.5 text-[var(--text-secondary)]">
+                Submitted {formatSubmittedDate(item)}
               </span>
               {item.latestDraftVersion > 0 ? (
                 <span className="font-mono-meta studio-raised rounded-full border px-2.5 py-0.5 text-[var(--text-primary)]">

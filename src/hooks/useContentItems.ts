@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
+import { getTodayDateString } from "@/lib/date";
 import type { PreparedDraftFile } from "@/lib/fileUpload";
 import type {
   CommentActionType,
@@ -142,6 +143,7 @@ export function useContentItems() {
       hashtags: input.hashtags,
       assignedTo: input.assignedTo,
       targetPostDate: input.targetPostDate || null,
+      submittedDate: getTodayDateString(),
       latestDraftUrl: null,
       latestDraftKind: null,
       latestDraftName: null,

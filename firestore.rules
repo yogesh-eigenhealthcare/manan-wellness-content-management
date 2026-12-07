@@ -48,6 +48,7 @@ service cloud.firestore {
     //   - hashtags: list (required, size <= 50)
     //   - assignedTo: list (required, size <= 20)
     //   - targetPostDate: string | null (required key, 0..40 chars if string)
+    //   - submittedDate: string | null (optional, 0..40 chars if string)
     //   - latestDraftUrl: string | null (required key, 0..1000 chars if string)
     //   - latestDraftKind: string | null (optional, 'video' | 'image' | 'pdf' | null)
     //   - latestDraftName: string | null (optional, 0..200 chars if string)
@@ -238,7 +239,7 @@ service cloud.firestore {
         'approved_to_post', 'posted'
       ];
       return hasRequiredFields(required) &&
-             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName'])) &&
+             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName', 'submittedDate'])) &&
              data.serialNo is number && data.serialNo >= 0 &&
              data.format in ['reel', 'carousel', 'long_form'] &&
              isValidString(data.title, 1, 200) &&
@@ -255,6 +256,7 @@ service cloud.firestore {
              isValidList(data.hashtags, 50) &&
              isValidList(data.assignedTo, 20) &&
              isNullableString(data.targetPostDate, 0, 40) &&
+             (!('submittedDate' in data) || isNullableString(data.submittedDate, 0, 40)) &&
              isNullableString(data.latestDraftUrl, 0, 1000) &&
              (!('latestDraftKind' in data) ||
               data.latestDraftKind == null ||

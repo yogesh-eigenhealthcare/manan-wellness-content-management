@@ -61,6 +61,7 @@ export interface ContentItem {
   hashtags: string[];
   assignedTo: string[];
   targetPostDate: string | null;
+  submittedDate?: string | null;
   latestDraftUrl: string | null;
   latestDraftKind?: DraftKind | null;
   latestDraftName?: string | null;
