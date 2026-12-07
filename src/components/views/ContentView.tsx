@@ -11,13 +11,13 @@ import {
 } from "lucide-react";
 import { PipelineBoard } from "@/components/board/PipelineBoard";
 import { useDebounce } from "@/hooks/useDebounce";
-import { isGate1Pending, isGate2Pending } from "@/lib/workflow";
 import {
   FORMAT_OPTIONS,
   TEAM_ASSIGNEE_OPTIONS,
   TOPIC_OPTIONS,
   type ContentFormat,
   type ContentItem,
+  type WorkflowStatus,
 } from "@/types/content";
 
 interface ContentViewProps {
@@ -29,12 +29,70 @@ interface ContentViewProps {
   onNewIdea: () => void;
 }
 
-type StageFilter = "all" | "approvals" | "production" | "ready" | "parked";
+type StageFilter =
+  | "all"
+  | "idea_pending"
+  | "in_production"
+  | "final_review"
+  | "changes_requested"
+  | "ready_to_post"
+  | "posted"
+  | "parked";
+
+const STAGE_FILTERS: {
+  key: StageFilter;
+  label: string;
+  statuses?: WorkflowStatus[];
+  dotClass?: string;
+}[] = [
+  { key: "all", label: "All stages" },
+  {
+    key: "idea_pending",
+    label: "Idea pending",
+    statuses: ["idea_pending"],
+    dotClass: "bg-amber-500",
+  },
+  {
+    key: "in_production",
+    label: "Approved and in production",
+    statuses: ["approved_for_production", "in_production"],
+    dotClass: "bg-sky-500",
+  },
+  {
+    key: "final_review",
+    label: "Final review",
+    statuses: ["draft_review"],
+    dotClass: "bg-amber-400",
+  },
+  {
+    key: "changes_requested",
+    label: "Changes requested",
+    statuses: ["changes_requested"],
+    dotClass: "bg-orange-500",
+  },
+  {
+    key: "ready_to_post",
+    label: "Ready to post",
+    statuses: ["approved_to_post"],
+    dotClass: "bg-emerald-500",
+  },
+  {
+    key: "posted",
+    label: "Posted",
+    statuses: ["posted"],
+    dotClass: "bg-teal-500",
+  },
+  {
+    key: "parked",
+    label: "Parked",
+    statuses: ["idea_rejected"],
+    dotClass: "bg-rose-500",
+  },
+];
 
 export function ContentView({
   items,
   loading,
-  isManager,
   initialQuery = "",
   onSelectItem,
   onNewIdea,
@@ -55,25 +113,18 @@ export function ContentView({
     setSearchQuery(initialQuery);
   }, [initialQuery]);
 
+  const activeStageStatuses = useMemo(
+    () => STAGE_FILTERS.find((f) => f.key === stageFilter)?.statuses ?? null,
+    [stageFilter]
+  );
+
   const filteredItems = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     return items.filter((item) => {
       if (formatTab !== "all" && item.format !== formatTab) return false;
 
-      if (stageFilter === "approvals") {
-        if (!isGate1Pending(item.status) && !isGate2Pending(item.status)) return false;
-      } else if (stageFilter === "production") {
-        if (
-          item.status !== "approved_for_production" &&
-          item.status !== "in_production" &&
-          item.status !== "changes_requested"
-        ) {
-          return false;
-        }
-      } else if (stageFilter === "ready") {
-        if (item.status !== "approved_to_post" && item.status !== "posted") return false;
-      } else if (stageFilter === "parked") {
-        if (item.status !== "idea_rejected") return false;
+      if (activeStageStatuses && !activeStageStatuses.includes(item.status)) {
+        return false;
       }
 
       if (topicFilter !== "all" && item.topicType !== topicFilter) return false;
@@ -105,7 +156,7 @@ export function ContentView({
   }, [
     items,
     formatTab,
-    stageFilter,
+    activeStageStatuses,
     topicFilter,
     effortFilter,
     assigneeFilter,
@@ -183,28 +234,23 @@ export function ContentView({
         })}
       </div>
 
-      {/* Stage Filter Strip */}
+      {/* Stage Filter Strip (aligned with Workflow Board columns) */}
       <div className="flex flex-wrap gap-2">
-        {(
-          [
-            ["all", "All stages"],
-            ["approvals", isManager ? "Needs my approval" : "Pending approval"],
-            ["production", "In production"],
-            ["ready", "Ready and posted"],
-            ["parked", "Parked"],
-          ] as [StageFilter, string][]
-        ).map(([key, label]) => (
+        {STAGE_FILTERS.map((filter) => (
           <button
-            key={key}
+            key={filter.key}
             type="button"
-            onClick={() => setStageFilter(key)}
-            className={`h-8 rounded-full px-3.5 text-xs font-medium transition-colors ${
-              stageFilter === key
+            onClick={() => setStageFilter(filter.key)}
+            className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors ${
+              stageFilter === filter.key
                 ? "studio-btn-secondary"
                 : "studio-surface border text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             }`}
           >
-            {label}
+            {filter.dotClass ? (
+              <span className={`inline-block h-1.5 w-1.5 rounded-full ${filter.dotClass}`} />
+            ) : null}
+            <span>{filter.label}</span>
           </button>
         ))}
       </div>
