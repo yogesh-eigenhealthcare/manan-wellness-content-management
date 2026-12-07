@@ -29,7 +29,7 @@ export default function BoardPage() {
   const [boardTopic, setBoardTopic] = useState("all");
   const [boardAssignee, setBoardAssignee] = useState("all");
   const [boardEffort, setBoardEffort] = useState("all");
-  const [boardSort, setBoardSort] = useState<ContentSortOption>("date_desc");
+  const [boardSort, setBoardSort] = useState<ContentSortOption>("date_asc");
   const [showParked, setShowParked] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
 

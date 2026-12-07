@@ -101,11 +101,24 @@ export function DashboardView({
     };
   }, [items]);
 
+  const priorityQueue = useMemo(() => {
+    return items.filter(
+      (i) =>
+        Boolean(i.isPriority) &&
+        (isGate1Pending(i.status) || isGate2Pending(i.status))
+    );
+  }, [items]);
+
+  const hasPriorityForReview = priorityQueue.length > 0;
+
   const approvalQueue = useMemo(() => {
+    if (hasPriorityForReview) {
+      return priorityQueue.slice(0, 5);
+    }
     const gate2Items = items.filter((i) => isGate2Pending(i.status));
     const gate1Items = items.filter((i) => isGate1Pending(i.status));
     return [...gate2Items, ...gate1Items].slice(0, 5);
-  }, [items]);
+  }, [items, priorityQueue, hasPriorityForReview]);
 
   const newestIdeas = useMemo(() => {
     return [...items].sort((a, b) => b.serialNo - a.serialNo).slice(0, 4);
@@ -245,14 +258,18 @@ export function DashboardView({
 
       {/* YouTube Studio 3-Column Grid */}
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
-        {/* Column 1: Awaiting Manager Review */}
+        {/* Column 1: Priority for Review (if any) or Awaiting Manager Review */}
         <section className="studio-surface rounded-2xl border p-5">
           <div className="mb-4 flex items-baseline justify-between gap-2">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              {isManager ? "Needs your approval" : "Awaiting manager review"}
+              {hasPriorityForReview
+                ? "Priority for review"
+                : isManager
+                  ? "Needs your approval"
+                  : "Awaiting manager review"}
             </h2>
             <span className="font-mono-meta rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
-              {stats.gate1 + stats.gate2}
+              {hasPriorityForReview ? priorityQueue.length : stats.gate1 + stats.gate2}
             </span>
           </div>
 
@@ -294,6 +311,11 @@ export function DashboardView({
                           className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
                         />
                         <span>{meta.shortLabel}</span>
+                        {item.isPriority ? (
+                          <span className="ml-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                            Priority
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </button>

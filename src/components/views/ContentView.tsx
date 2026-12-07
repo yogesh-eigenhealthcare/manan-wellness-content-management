@@ -108,7 +108,7 @@ export function ContentView({
   const [topicFilter, setTopicFilter] = useState("all");
   const [assigneeFilter, setAssigneeFilter] = useState("all");
   const [effortFilter, setEffortFilter] = useState("all");
-  const [sortBy, setSortBy] = useState<ContentSortOption>("date_desc");
+  const [sortBy, setSortBy] = useState<ContentSortOption>("date_asc");
 
   const [pageSize, setPageSize] = useState(15);
   const [currentPage, setCurrentPage] = useState(1);

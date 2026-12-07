@@ -62,6 +62,7 @@ export interface ContentItem {
   assignedTo: string[];
   targetPostDate: string | null;
   submittedDate?: string | null;
+  isPriority?: boolean;
   latestDraftUrl: string | null;
   latestDraftKind?: DraftKind | null;
   latestDraftName?: string | null;

@@ -37,6 +37,7 @@ service cloud.firestore {
     //   - title: string (required, 1..200 chars)
     //   - topicType: string (required, 1..60 chars)
     //   - effortLevel: string (required, 'low' | 'high' | 'general')
+    //   - isPriority: bool (optional)
     //   - status: string (required, 8-state two-gate workflow enum)
     //   - referenceUrl: string (required, 0..1000 chars)
     //   - referenceBackupUrl: string (required, 0..1000 chars)
@@ -239,12 +240,13 @@ service cloud.firestore {
         'approved_to_post', 'posted'
       ];
       return hasRequiredFields(required) &&
-             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName', 'submittedDate'])) &&
+             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName', 'submittedDate', 'isPriority'])) &&
              data.serialNo is number && data.serialNo >= 0 &&
              data.format in ['reel', 'carousel', 'long_form'] &&
              isValidString(data.title, 1, 200) &&
              isValidString(data.topicType, 1, 60) &&
              data.effortLevel in ['low', 'high', 'general'] &&
+             (!('isPriority' in data) || data.isPriority is bool) &&
              data.status in validStatuses &&
              isValidString(data.referenceUrl, 0, 1000) &&
              isValidString(data.referenceBackupUrl, 0, 1000) &&

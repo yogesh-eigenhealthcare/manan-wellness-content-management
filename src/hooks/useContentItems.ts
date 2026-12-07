@@ -42,6 +42,7 @@ export interface SubmitIdeaInput {
   hashtags: string[];
   assignedTo: string[];
   targetPostDate: string | null;
+  isPriority?: boolean;
 }
 
 export function useContentItems() {
@@ -144,6 +145,7 @@ export function useContentItems() {
       assignedTo: input.assignedTo,
       targetPostDate: input.targetPostDate || null,
       submittedDate: getTodayDateString(),
+      isPriority: Boolean(input.isPriority),
       latestDraftUrl: null,
       latestDraftKind: null,
       latestDraftName: null,
@@ -379,6 +381,7 @@ export function useContentItems() {
         | "hashtags"
         | "assignedTo"
         | "targetPostDate"
+        | "isPriority"
       >
     >
   ) => {
