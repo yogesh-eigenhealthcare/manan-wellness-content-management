@@ -223,14 +223,19 @@ export function PipelineBoard({
       : rawColItems;
   };
 
-  const renderCard = (item: ContentItem) => {
+  const renderCard = (item: ContentItem, index?: number) => {
     const meta = STATUS_META[item.status];
+    const delayMs =
+      typeof index === "number" ? Math.min(index * 24, 320) : undefined;
     return (
       <button
         key={item.id}
         type="button"
         onClick={() => onSelectItem(item)}
-        className="group w-full space-y-2 rounded-xl border border-[#9FD0FB] bg-white p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#F5FAFF] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38]"
+        style={delayMs !== undefined ? { animationDelay: `${delayMs}ms` } : undefined}
+        className={`group w-full space-y-2 rounded-xl border border-[#9FD0FB] bg-white p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#F5FAFF] active:scale-[0.99] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38] ${
+          delayMs !== undefined ? "animate-board-card" : ""
+        }`}
       >
         <ContentThumbnail
           format={item.format}
@@ -290,13 +295,16 @@ export function PipelineBoard({
   if (expandedCol) {
     const colItems = getColumnItems(expandedCol);
     return (
-      <section className="rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 p-4 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]">
+      <section
+        key={expandedCol.title}
+        className="animate-board-view rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 p-4 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
+      >
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setExpandedColumn(null)}
-              className="studio-surface inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"
+              className="studio-surface inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium text-[var(--text-primary)] transition-all duration-150 hover:bg-[var(--bg-hover)] active:scale-95"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>All categories</span>
@@ -317,7 +325,7 @@ export function PipelineBoard({
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {colItems.map(renderCard)}
+            {colItems.map((item, idx) => renderCard(item, idx))}
           </div>
         )}
       </section>
@@ -325,7 +333,7 @@ export function PipelineBoard({
   }
 
   return (
-    <div className="flex items-start gap-4 overflow-x-auto pb-4">
+    <div className="animate-board-view flex items-start gap-4 overflow-x-auto pb-4">
       {columns.map((col) => {
         const colItems = getColumnItems(col);
         const visibleItems = colItems.slice(0, INITIAL_COLUMN_ITEMS);
@@ -354,7 +362,7 @@ export function PipelineBoard({
                   No items
                 </div>
               ) : (
-                visibleItems.map(renderCard)
+                visibleItems.map((item) => renderCard(item))
               )}
 
               {remaining > 0 ? (

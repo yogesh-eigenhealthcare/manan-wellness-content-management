@@ -488,3 +488,40 @@ a:focus-visible {
     flex-shrink: 0;
   }
 }
+
+@keyframes board-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes board-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-board-view {
+  animation: board-view-enter 260ms var(--ease-studio) both;
+}
+
+.animate-board-card {
+  animation: board-card-enter 280ms var(--ease-studio) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-board-view,
+  .animate-board-card {
+    animation: none;
+  }
+}
