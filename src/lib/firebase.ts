@@ -4,24 +4,31 @@ import { getFirestore, connectFirestoreEmulator, type Firestore } from "firebase
 import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 const firebaseConfig = {
-  apiKey:
+  apiKey: (
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY ??
-    "AIzaSyAQjohVUDHZLMnlzTYTtbg80KQMvIQyd6k",
-  authDomain:
+    "AIzaSyAQjohVUDHZLMnlzTYTtbg80KQMvIQyd6k"
+  ).trim(),
+  authDomain: (
     process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ??
-    "manan-content-management.firebaseapp.com",
-  projectId:
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "manan-content-management",
-  storageBucket:
+    "manan-content-management.firebaseapp.com"
+  ).trim(),
+  projectId: (
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "manan-content-management"
+  ).trim(),
+  storageBucket: (
     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ??
-    "manan-content-management.firebasestorage.app",
-  messagingSenderId:
-    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "323068075369",
-  appId:
+    "manan-content-management.firebasestorage.app"
+  ).trim(),
+  messagingSenderId: (
+    process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "323068075369"
+  ).trim(),
+  appId: (
     process.env.NEXT_PUBLIC_FIREBASE_APP_ID ??
-    "1:323068075369:web:daf973e9787305cdb871f8",
-  measurementId:
-    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ?? "G-YVKT6NYX0Y",
+    "1:323068075369:web:daf973e9787305cdb871f8"
+  ).trim(),
+  measurementId: (
+    process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID ?? "G-YVKT6NYX0Y"
+  ).trim(),
 };
 
 const app: FirebaseApp =

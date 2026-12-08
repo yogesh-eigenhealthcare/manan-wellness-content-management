@@ -62,19 +62,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void initClientAnalytics();
-    getRedirectResult(auth).catch((err: unknown) => {
-      const code =
-        typeof err === "object" && err !== null && "code" in err
-          ? String((err as { code?: unknown }).code)
-          : "";
-      if (code === "auth/unauthorized-domain") {
-        setAuthError(
-          "This domain is not authorized in Firebase Authentication settings. Please add it to Authorized Domains."
-        );
-      } else {
-        setAuthError(err instanceof Error ? err.message : "Google sign-in redirect failed.");
-      }
-    });
+    const hadPendingRedirect =
+      typeof window !== "undefined" &&
+      sessionStorage.getItem("pendingGoogleRedirect") === "1";
+
+    getRedirectResult(auth)
+      .then((result) => {
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("pendingGoogleRedirect");
+        }
+        if (hadPendingRedirect && !result?.user && !auth.currentUser) {
+          setAuthError(
+            "Google sign-in redirect was blocked by browser third-party cookie settings. Please allow popups for this site and try Continue with Google again, or sign in with email."
+          );
+        }
+      })
+      .catch((err: unknown) => {
+        if (typeof window !== "undefined") {
+          sessionStorage.removeItem("pendingGoogleRedirect");
+        }
+        const code =
+          typeof err === "object" && err !== null && "code" in err
+            ? String((err as { code?: unknown }).code)
+            : "";
+        if (code === "auth/unauthorized-domain") {
+          setAuthError(
+            "This domain is not authorized in Firebase Authentication settings. Please add it to Authorized Domains."
+          );
+        } else {
+          setAuthError(
+            err instanceof Error ? err.message : "Google sign-in redirect failed."
+          );
+        }
+      });
   }, []);
 
   useEffect(() => {
@@ -130,12 +150,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await setDoc(userRef, {
             uid: firebaseUser.uid,
             email: email || "",
-            displayName:
+            displayName: (
               firebaseUser.displayName?.trim() ||
-              (email ? email.split("@")[0] : "Team Member"),
-            photoURL: firebaseUser.photoURL ?? "",
+              (email ? email.split("@")[0] : "Team Member")
+            ).slice(0, 100),
+            photoURL: (firebaseUser.photoURL ?? "").slice(0, 1000),
             role: assignedRole,
-            teamTag: assignedTag,
+            teamTag: assignedTag.slice(0, 60),
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -185,6 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = async () => {
     setAuthError(null);
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
     try {
       await signInWithPopup(auth, provider);
     } catch (err: unknown) {
@@ -197,9 +219,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         code === "auth/operation-not-supported-in-this-environment"
       ) {
         try {
+          if (typeof window !== "undefined") {
+            sessionStorage.setItem("pendingGoogleRedirect", "1");
+          }
           await signInWithRedirect(auth, provider);
           return;
         } catch (redirectErr: unknown) {
+          if (typeof window !== "undefined") {
+            sessionStorage.removeItem("pendingGoogleRedirect");
+          }
           const msg =
             redirectErr instanceof Error
               ? redirectErr.message
@@ -207,6 +235,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setAuthError(msg);
           throw redirectErr;
         }
+      }
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+        setAuthError("Google sign-in window was closed before completing.");
+        throw err;
       }
       if (code === "auth/unauthorized-domain") {
         const msg =
