@@ -89,3 +89,17 @@ NEXT_PUBLIC_USE_EMULATORS=true npm run dev
    npm run build
    npx -y firebase-tools@latest deploy
    ```
+
+## Google sign-in on Vercel
+
+Google sign-in uses a popup. If the browser blocks it, the app can redirect in the
+current tab when Firebase's OAuth helper is served from the same origin.
+
+1. In [Firebase Authentication settings](https://console.firebase.google.com/project/manan-content-management/authentication/settings), confirm that Authorized Domains includes
+   `manan-wellness-content-management.vercel.app`.
+2. In [Google Cloud OAuth clients](https://console.cloud.google.com/auth/clients?project=manan-content-management), open the web OAuth client used by Firebase's Google provider and add this authorized redirect URI alongside its existing entries:
+   `https://manan-wellness-content-management.vercel.app/__/auth/handler`.
+3. Set `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=manan-wellness-content-management.vercel.app`
+   for the **Production** environment in Vercel and redeploy. The Next.js rewrites
+   proxy Firebase's OAuth helper paths. Local development can keep
+   `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=manan-content-management.firebaseapp.com`.
