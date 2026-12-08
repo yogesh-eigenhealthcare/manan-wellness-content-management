@@ -52,6 +52,10 @@ export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
 }
 
+function canUseGoogleRedirect(): boolean {
+  return window.location.origin === `https://${auth.config.authDomain}`;
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -62,39 +66,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     void initClientAnalytics();
-    const hadPendingRedirect =
-      typeof window !== "undefined" &&
-      sessionStorage.getItem("pendingGoogleRedirect") === "1";
-
-    getRedirectResult(auth)
-      .then((result) => {
-        if (typeof window !== "undefined") {
-          sessionStorage.removeItem("pendingGoogleRedirect");
-        }
-        if (hadPendingRedirect && !result?.user && !auth.currentUser) {
-          setAuthError(
-            "Google sign-in redirect was blocked by browser third-party cookie settings. Please allow popups for this site and try Continue with Google again, or sign in with email."
-          );
-        }
-      })
-      .catch((err: unknown) => {
-        if (typeof window !== "undefined") {
-          sessionStorage.removeItem("pendingGoogleRedirect");
-        }
-        const code =
-          typeof err === "object" && err !== null && "code" in err
-            ? String((err as { code?: unknown }).code)
-            : "";
-        if (code === "auth/unauthorized-domain") {
-          setAuthError(
-            "This domain is not authorized in Firebase Authentication settings. Please add it to Authorized Domains."
-          );
-        } else {
-          setAuthError(
-            err instanceof Error ? err.message : "Google sign-in redirect failed."
-          );
-        }
+    if (canUseGoogleRedirect()) {
+      void getRedirectResult(auth).catch((err: unknown) => {
+        setAuthError(err instanceof Error ? err.message : "Google sign-in redirect failed.");
       });
+    }
   }, []);
 
   useEffect(() => {
@@ -273,16 +249,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         code === "auth/popup-blocked" ||
         code === "auth/operation-not-supported-in-this-environment"
       ) {
+        if (!canUseGoogleRedirect()) {
+          setAuthError(
+            "Google sign-in needs a popup in this browser. Allow popups for this site and try again, or sign in with email."
+          );
+          throw err;
+        }
         try {
-          if (typeof window !== "undefined") {
-            sessionStorage.setItem("pendingGoogleRedirect", "1");
-          }
           await signInWithRedirect(auth, provider);
           return;
         } catch (redirectErr: unknown) {
-          if (typeof window !== "undefined") {
-            sessionStorage.removeItem("pendingGoogleRedirect");
-          }
           const msg =
             redirectErr instanceof Error
               ? redirectErr.message

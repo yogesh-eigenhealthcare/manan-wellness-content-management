@@ -8,7 +8,7 @@ import { DashboardView } from "@/components/views/DashboardView";
 import { useAuth } from "@/contexts/AuthContext";
 import { useContent } from "@/contexts/ContentContext";
 
-export function DashboardPageContent() {
+function DashboardPageContent() {
   const router = useRouter();
   const { isManager } = useAuth();
   const content = useContent();
