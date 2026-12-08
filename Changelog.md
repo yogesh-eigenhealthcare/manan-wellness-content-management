@@ -4,6 +4,59 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 
 ---
 
+## [2026-12-07] - Light Blue Theme, Top-Right Profile Avatar, Priority Reviews, Submission Dates, Sorting & Animated Board Grid
+
+### 🎨 Theme Palette, Dark Mode Variant & Card Contrast
+
+- **Light Mode Blue Palette**:
+  - Updated `src/app/globals.css` with the new light-mode blue palette (`#E8F5FE` canvas, `#DDF0FE` raised surfaces, `#B8E0FD` active/borders, `#1A9CF9` primary accent, and `#093757` / `#0C4670` / `#1475BB` ink tokens).
+  - Updated `StudioLogo.tsx` light-mode badge styling to match the blue palette.
+- **Restored Dark Mode & Scoped `dark:` Variant**:
+  - Restored the previous dark-mode palette (`#101114`, `#151619`, `#181a1f`, `#22252b`, `#f2d9dc` / `#f3c68f` accents) while keeping the light blue palette.
+  - Added `@custom-variant dark (&:where(.dark, .dark *));` in `src/app/globals.css` so Tailwind `dark:` utilities follow the in-app theme instead of overriding light mode when the OS is set to dark mode.
+- **Clear Card Separation**:
+  - Updated KPI cards and section cards on `DashboardView.tsx` and `InsightsView.tsx` to use crisp `studio-surface` backgrounds with `border-[var(--border-strong)]` and `shadow-xs`.
+  - Updated `/board` column trays (`#D0E8FC` light / `#15181E` dark) and cards (`#FFFFFF` light / `#22252D` dark) for clear visual contrast.
+
+---
+
+### 👤 Top-Right Profile Avatar & Simplified Review Labels
+
+- **Header Profile Avatar Menu**:
+  - Replaced the top-right `+ Create` button in `AppShell.tsx` with a circular user profile avatar (showing `photoURL` with initials fallback).
+  - Clicking the avatar opens a dropdown displaying the user's name, email, role badge (`Manager` / `Team member`), `Settings` link, and `Sign out` action; removed the duplicate profile footer from the sidebar.
+- **Removed "Gate 1" & "Gate 2" Terminology**:
+  - Replaced user-facing `Gate 1` and `Gate 2` labels with **Idea pending** / **Idea approval** and **Final review** across `workflow.ts`, `PipelineBoard.tsx`, `DashboardView.tsx`, `InsightsView.tsx`, `ContentDetailView.tsx`, `SubmitIdeaModal.tsx`, `TeamRolesModal.tsx`, and `SettingsView.tsx`.
+
+---
+
+### 📅 Submission Dates, Backfill & Sorting (`/content` and `/board`)
+
+- **Idea Submission Date Tracking**:
+  - Added optional `submittedDate` (`YYYY-MM-DD`) to `ContentItem` (`src/types/content.ts`) and updated `submitIdea` (`src/hooks/useContentItems.ts`) to record the submission date automatically.
+  - Backfilled `submittedDate` across all 100 existing Cloud Firestore `contentItems` with dates across **October & November 2026**.
+  - Displayed the submitted date in the `/content` table (`Submitted` column), on `/board` cards, and in `ContentDetailView.tsx`.
+- **Sorting & Aligned Filters**:
+  - Added `src/lib/date.ts` (`formatSubmittedDate`, `sortContentItems`) with unit tests in `src/lib/date.test.ts`.
+  - Added sorting controls to both `/content` (`ContentView.tsx`) and `/board` (`src/app/board/page.tsx`) supporting `Oldest submitted` (default), `Newest submitted`, `Item # (High to low)`, `Item # (Low to high)`, and `Title A–Z`.
+  - Aligned `/content` stage filter pills in `ContentView.tsx` to match the exact `/board` workflow categories (`All stages`, `Idea pending`, `Approved and in production`, `Final review`, `Changes requested`, `Ready to post`, `Posted`, `Parked`).
+
+---
+
+### 📌 Priority for Review & Board UX Enhancements
+
+- **Priority Review Queue**:
+  - Added optional `isPriority` flag to `ContentItem`, `firestore.rules` (deployed to Cloud Firestore), and a **"Mark as priority for review"** checkbox in `SubmitIdeaModal.tsx`.
+  - Updated `DashboardView.tsx` so the first dashboard column displays **Priority for review** (with a `Priority` badge) whenever priority items are pending review, falling back to **Awaiting manager review** / **Needs your approval** otherwise.
+- **Board Card & Column Refinements (`PipelineBoard.tsx`)**:
+  - Prioritized `Creating` (`in_production`) items at the top of the **Approved and in production** column.
+  - Removed the assignee label from board cards and moved the status indicator to the card footer as a colored pill alongside the submitted date and draft version.
+- **Expanded Category Grid View & Animations**:
+  - Clicking **Show more** on any `/board` category hides the other columns and expands all items of that category into a responsive 1–4 column grid with an **All categories** back button.
+  - Added smooth `.animate-board-view` and staggered `.animate-board-card` CSS animations in `src/app/globals.css` with `prefers-reduced-motion: reduce` support.
+
+
+
 ## [2026-11-26] - Workflow Progress Bar, Atomic Draft Uploads, Status Badge Theming & Auth Reliability
 
 ### 📈 Workflow Progress Bar & Checkpoints
