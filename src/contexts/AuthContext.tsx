@@ -207,9 +207,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuthError(null);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: "select_account" });
+
+    // Open the popup synchronously inside the user-click call stack so async
+    // Firebase Auth iframe/gapi initialization never loses browser user activation.
+    let preOpened: Window | null = null;
+    const originalOpen =
+      typeof window !== "undefined" ? window.open.bind(window) : null;
+    let handedOff = false;
+
+    if (typeof window !== "undefined" && originalOpen) {
+      const width = 500;
+      const height = 620;
+      const top = Math.max(Math.round((window.screen.availHeight - height) / 2), 0);
+      const left = Math.max(Math.round((window.screen.availWidth - width) / 2), 0);
+      try {
+        preOpened = originalOpen(
+          "about:blank",
+          "mananGoogleAuthPopup",
+          `width=${width},height=${height},top=${top},left=${left},menubar=no,toolbar=no,location=yes,status=no,scrollbars=yes`
+        );
+        if (preOpened && !preOpened.closed) {
+          try {
+            preOpened.document.title = "Signing in with Google...";
+            preOpened.document.body.innerHTML =
+              '<p style="font-family:system-ui,-apple-system,sans-serif;color:#093757;padding:24px;text-align:center;">Connecting to Google...</p>';
+          } catch {
+            // Ignore cross-origin/document write issues
+          }
+          window.open = ((
+            url?: string | URL,
+            target?: string,
+            features?: string
+          ) => {
+            if (!handedOff && preOpened && !preOpened.closed) {
+              handedOff = true;
+              window.open = originalOpen;
+              if (url) {
+                preOpened.location.href = String(url);
+              }
+              return preOpened;
+            }
+            return originalOpen(url, target, features);
+          }) as typeof window.open;
+        }
+      } catch {
+        preOpened = null;
+      }
+    }
+
     try {
       await signInWithPopup(auth, provider);
     } catch (err: unknown) {
+      if (preOpened && !handedOff && !preOpened.closed) {
+        try {
+          preOpened.close();
+        } catch {
+          // Ignore close failures
+        }
+      }
       const code =
         typeof err === "object" && err !== null && "code" in err
           ? String((err as { code?: unknown }).code)
@@ -248,6 +303,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setAuthError(err instanceof Error ? err.message : "Google sign-in failed.");
       throw err;
+    } finally {
+      if (typeof window !== "undefined" && originalOpen) {
+        window.open = originalOpen;
+      }
     }
   };
 
