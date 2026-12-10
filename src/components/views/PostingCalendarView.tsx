@@ -38,15 +38,15 @@ function CalendarItemCard({
   return (
     <Link
       href={`/item?${params}`}
-      className="studio-raised block rounded-lg border px-2.5 py-2 hover:border-[var(--accent)] hover:bg-[var(--bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent)]"
+      className={`studio-raised studio-interactive studio-calendar-card block rounded-lg border px-2.5 py-2 ${status.toneClass}`}
     >
       <span className="line-clamp-2 break-words text-xs font-semibold leading-4 text-[var(--text-primary)]">
         {item.title}
       </span>
       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[var(--text-muted)]">
         <span>{formatLabels[item.format] ?? item.format}</span>
-        <span className="inline-flex items-center gap-1">
-          <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${status.dotClass}`} />
+        <span className="studio-tone inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium">
+          <span aria-hidden="true" className="studio-tone-dot size-1.5 rounded-full" />
           {status.shortLabel}
         </span>
       </span>
@@ -118,7 +118,7 @@ function CalendarMonth({
                               aria-current={date === today ? "date" : undefined}
                               className={`mb-2 inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${
                                 date === today
-                                  ? "bg-[var(--pastel-cream)] text-[var(--accent-text)]"
+                                  ? "bg-[var(--accent)] text-[var(--accent-ink)]"
                                   : "text-[var(--text-secondary)]"
                               }`}
                             >
@@ -207,7 +207,7 @@ export function PostingCalendarView({
     <div className="space-y-4">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Posting Calendar</h1>
+          <h1 className="font-display text-[28px] font-semibold tracking-tight">Posting Calendar</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">Content by target post date</p>
         </div>
         <button type="button" onClick={onNewIdea} className="studio-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
@@ -222,7 +222,7 @@ export function PostingCalendarView({
             href={postingCalendarHref(month, null)}
             scroll={false}
             aria-current={showUnscheduled ? undefined : "page"}
-            className="rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-hover)] aria-[current=page]:bg-[var(--pastel-cream)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--accent-text)]"
+            className="rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-hover)] aria-[current=page]:bg-[var(--accent-soft)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--accent-text)]"
           >
             Calendar
           </Link>
@@ -230,7 +230,7 @@ export function PostingCalendarView({
             href={postingCalendarHref(month, "unscheduled")}
             scroll={false}
             aria-current={showUnscheduled ? "page" : undefined}
-            className="rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-hover)] aria-[current=page]:bg-[var(--pastel-cream)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--accent-text)]"
+            className="rounded-lg px-3 py-2 text-sm hover:bg-[var(--bg-hover)] aria-[current=page]:bg-[var(--accent-soft)] aria-[current=page]:font-semibold aria-[current=page]:text-[var(--accent-text)]"
           >
             Unscheduled{loading ? "" : ` (${unscheduled.length})`}
           </Link>

@@ -127,7 +127,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
+            <span className="studio-tone tone-cream grid size-9 place-items-center rounded-lg">
               <Sparkles className="h-5 w-5" strokeWidth={1.75} />
             </span>
             <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
@@ -144,7 +144,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
 
         <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
+            <span className="studio-tone tone-mint grid size-9 place-items-center rounded-lg">
               <CheckCircle2 className="h-5 w-5" strokeWidth={1.75} />
             </span>
             <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
@@ -161,11 +161,11 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
 
         <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
+            <span className="studio-tone tone-lavender grid size-9 place-items-center rounded-lg">
               <Clock className="h-5 w-5" strokeWidth={1.75} />
             </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)]">
-              {analytics.gate2Pending} Final review
+            <span className="studio-tone tone-lavender rounded px-2 py-1 text-xs font-semibold tabular-nums">
+              {analytics.gate2Pending} in final review
             </span>
           </div>
           <div className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -178,7 +178,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
 
         <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
+            <span className="studio-tone tone-sky grid size-9 place-items-center rounded-lg">
               <Film className="h-5 w-5" strokeWidth={1.75} />
             </span>
             <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">

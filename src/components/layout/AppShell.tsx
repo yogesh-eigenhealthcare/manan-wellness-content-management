@@ -130,30 +130,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebarBody = (
     <div className="flex h-full flex-col justify-between px-3 py-4">
       <div className="space-y-4">
-        {/* Channel Identity Block (Friendly Sidebar Header style) */}
-        <div className="flex flex-col items-center border-b border-[var(--border-subtle)] pb-4 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-white p-1.5 shadow-xs">
+        <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-3 pb-4">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-white p-1.5">
             <img
               src="https://mananwellness.com/svg/manan-logo.svg"
-              alt="Manan Wellness"
-              className="h-6 w-auto"
+              alt=""
+              className="h-5 w-auto"
             />
           </div>
-          <div className="font-display mt-2.5 text-sm font-semibold text-[var(--text-primary)]">
-            Manan Wellness
-          </div>
-          <div className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--pastel-cream)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--accent-text)]">
-            <span
-              className="inline-block h-1.5 w-1.5 rounded-full"
-              style={{
-                backgroundColor: isManager ? "var(--positive)" : "var(--accent-text)",
-              }}
-            />
-            <span>{isManager ? "Manager" : "Team member"}</span>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold text-[var(--text-primary)]">Manan Wellness</div>
+            <div className="mt-0.5 text-xs text-[var(--text-muted)]">
+              {isManager ? "Manager" : "Team member"}
+            </div>
           </div>
         </div>
 
-        {/* Navigation Links (Image 1 warm cream active pill) */}
         <nav aria-label="Primary studio navigation" className="space-y-1">
           {navItems.map((item) => {
             const active = item.match(pathname || "/");
@@ -163,9 +155,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex h-10 w-full items-center justify-between rounded-xl px-3 text-sm transition-colors duration-150 ${
+                className={`studio-nav-link flex h-10 w-full items-center justify-between rounded-lg px-3 text-sm transition-colors duration-150 ${
                   active
-                    ? "bg-[var(--pastel-cream)] font-medium text-[var(--accent-text)]"
+                    ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                 }`}
               >
@@ -200,9 +192,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           href="/settings"
           aria-current={isSettingsActive ? "page" : undefined}
           onClick={() => setMobileMenuOpen(false)}
-          className={`flex h-10 w-full items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 ${
+          className={`studio-nav-link flex h-10 w-full items-center gap-3 rounded-lg px-3 text-sm transition-colors duration-150 ${
             isSettingsActive
-              ? "bg-[var(--pastel-cream)] font-medium text-[var(--accent-text)]"
+              ? "bg-[var(--accent-soft)] font-semibold text-[var(--accent-text)]"
               : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           }`}
         >
@@ -259,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
               placeholder="Search across your studio"
-              className="studio-surface h-9 w-full rounded-full border pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="studio-raised h-9 w-full rounded-lg border pl-10 pr-4 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
             />
           </form>
         </search>
@@ -272,7 +264,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-label="Open profile menu"
             aria-expanded={profileMenuOpen}
             aria-haspopup="menu"
-            className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-[var(--border-strong)] bg-[var(--bg-raised)] text-sm font-semibold text-[var(--text-primary)] shadow-xs transition-transform duration-150 hover:scale-105 hover:border-[var(--accent)]"
+            className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-[var(--accent-border)] bg-[var(--accent-soft)] text-sm font-semibold text-[var(--accent-text)] transition-colors hover:border-[var(--accent)]"
           >
             {profile?.photoURL || user.photoURL ? (
               <img
@@ -370,7 +362,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
 
         {/* Fluid Content Canvas */}
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-5 sm:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1520px] flex-1 p-4 sm:p-6 xl:p-8">
           {children}
         </main>
       </div>

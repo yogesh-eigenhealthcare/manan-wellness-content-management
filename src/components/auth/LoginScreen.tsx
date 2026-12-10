@@ -45,7 +45,8 @@ export function LoginScreen() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-[var(--bg-app)] p-6">
-      <div className="studio-surface w-full max-w-md rounded-2xl border p-6 sm:p-8">
+      <div className="studio-surface relative w-full max-w-md overflow-hidden rounded-2xl border p-6 sm:p-8">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-[var(--accent)]" />
         <div className="mb-6 flex items-center gap-3">
           <StudioLogo size="lg" />
           <div>
@@ -62,7 +63,7 @@ export function LoginScreen() {
           type="button"
           onClick={handleGoogle}
           disabled={submitting}
-          className="studio-raised flex h-10 w-full items-center justify-center gap-2.5 rounded-full border px-4 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-60"
+          className="studio-raised studio-interactive flex h-10 w-full items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium disabled:opacity-60"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
             <path
@@ -201,7 +202,7 @@ export function LoginScreen() {
           <button
             type="submit"
             disabled={submitting}
-            className="studio-btn-accent flex h-10 w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-medium disabled:opacity-60"
+            className="studio-btn-accent flex h-10 w-full items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:opacity-60"
           >
             <Lock className="h-4 w-4" strokeWidth={1.5} />
             <span>

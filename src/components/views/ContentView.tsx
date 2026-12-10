@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { PipelineBoard } from "@/components/board/PipelineBoard";
 import { useDebounce } from "@/hooks/useDebounce";
+import { STATUS_META } from "@/lib/workflow";
 import {
   CONTENT_SORT_OPTIONS,
   sortContentItems,
@@ -48,50 +49,50 @@ const STAGE_FILTERS: {
   key: StageFilter;
   label: string;
   statuses?: WorkflowStatus[];
-  dotClass?: string;
+  toneClass?: string;
 }[] = [
   { key: "all", label: "All stages" },
   {
     key: "idea_pending",
     label: "Idea pending",
     statuses: ["idea_pending"],
-    dotClass: "bg-amber-500",
+    toneClass: STATUS_META.idea_pending.toneClass,
   },
   {
     key: "in_production",
     label: "Approved and in production",
     statuses: ["approved_for_production", "in_production"],
-    dotClass: "bg-sky-500",
+    toneClass: STATUS_META.in_production.toneClass,
   },
   {
     key: "final_review",
     label: "Final review",
     statuses: ["draft_review"],
-    dotClass: "bg-amber-400",
+    toneClass: STATUS_META.draft_review.toneClass,
   },
   {
     key: "changes_requested",
     label: "Changes requested",
     statuses: ["changes_requested"],
-    dotClass: "bg-orange-500",
+    toneClass: STATUS_META.changes_requested.toneClass,
   },
   {
     key: "ready_to_post",
     label: "Ready to post",
     statuses: ["approved_to_post"],
-    dotClass: "bg-emerald-500",
+    toneClass: STATUS_META.approved_to_post.toneClass,
   },
   {
     key: "posted",
     label: "Posted",
     statuses: ["posted"],
-    dotClass: "bg-teal-500",
+    toneClass: STATUS_META.posted.toneClass,
   },
   {
     key: "parked",
     label: "Parked",
     statuses: ["idea_rejected"],
-    dotClass: "bg-rose-500",
+    toneClass: STATUS_META.idea_rejected.toneClass,
   },
 ];
 
@@ -255,8 +256,8 @@ export function ContentView({
                 : "studio-surface border text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             }`}
           >
-            {filter.dotClass ? (
-              <span className={`inline-block h-1.5 w-1.5 rounded-full ${filter.dotClass}`} />
+            {filter.toneClass ? (
+              <span aria-hidden="true" className={`studio-tone-dot size-1.5 rounded-full ${filter.toneClass}`} />
             ) : null}
             <span>{filter.label}</span>
           </button>

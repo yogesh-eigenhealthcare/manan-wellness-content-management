@@ -444,9 +444,9 @@ export function ContentDetailView({
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium ${statusMeta.badgeClass}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium studio-tone ${statusMeta.toneClass}`}
               >
-                <span className={`inline-block h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
+                <span aria-hidden="true" className="studio-tone-dot size-1.5 rounded-full" />
                 {statusMeta.label}
               </span>
               <span className="studio-raised rounded-full border px-2.5 py-0.5">
@@ -557,7 +557,7 @@ export function ContentDetailView({
             <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
             <span>Changes requested</span>
             {item.status === "changes_requested" ? (
-              <span className="rounded-full bg-[var(--pastel-rose)] px-2 py-0.5 text-[11px] font-medium text-[#dc2626]">
+              <span className="rounded-full bg-[var(--pastel-rose)] px-2 py-0.5 text-[11px] font-medium text-[var(--danger)]">
                 Rework
               </span>
             ) : changesBadgeCount > 0 ? (
@@ -600,7 +600,7 @@ export function ContentDetailView({
                 style={{ borderLeftColor: "var(--warning)" }}
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+                  <span aria-hidden="true" className="studio-tone-dot tone-cream size-2 rounded-full" />
                   <span>Idea pending · Manager approval</span>
                 </div>
                 {isManager ? (
@@ -1008,7 +1008,7 @@ export function ContentDetailView({
                 style={{ borderLeftColor: "var(--accent-border)" }}
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-rose-400" />
+                  <span aria-hidden="true" className="studio-tone-dot tone-lavender size-2 rounded-full" />
                   <span>Final review (v{item.latestDraftVersion})</span>
                 </div>
                 {isManager ? (
@@ -1713,7 +1713,7 @@ export function ContentDetailView({
                       key={c.id}
                       className={`rounded-xl border px-3.5 py-2.5 text-xs ${
                         c.actionType === "gate2_request_changes" || c.actionType === "gate1_reject"
-                          ? "border-[var(--accent-border)] bg-[var(--pastel-cream)]"
+                          ? "border-[var(--accent-border)] bg-[var(--accent-soft)]"
                           : "studio-raised"
                       }`}
                     >

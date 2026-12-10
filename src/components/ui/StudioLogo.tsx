@@ -8,11 +8,6 @@ interface StudioLogoProps {
   withBadge?: boolean;
 }
 
-/**
- * StudioLogo: Clean, friendly branded Content Studio logo icon adhering to the Friendly UI design system.
- * - In Light mode: Clean bright crisp white card surface with soft pastel amber/coral border & Manan wellness accent.
- * - In Dark mode: Deep surface with subtle translucent border and luminous accent.
- */
 export function StudioLogo({
   size = "md",
   className = "",
@@ -28,7 +23,7 @@ export function StudioLogo({
   return (
     <div className={`relative inline-flex items-center ${className}`}>
       <div
-        className={`${dimensions.box} flex items-center justify-center rounded-xl border border-[#B8E0FD] bg-[#E8F5FE] text-[#1475BB] shadow-xs transition-transform duration-150 group-hover:scale-105 dark:border-[rgba(242,217,220,0.25)] dark:bg-[#1E1F24] dark:text-[#F3C68F]`}
+        className={`${dimensions.box} flex items-center justify-center rounded-lg border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent-text)]`}
         aria-hidden="true"
       >
         <svg
@@ -48,7 +43,6 @@ export function StudioLogo({
             rx="5"
             stroke="currentColor"
             strokeWidth="1.8"
-            className="text-[#1475BB] opacity-85 dark:text-[#F3C68F] dark:opacity-80"
           />
 
           {/* Film / Studio reel notches */}
@@ -60,7 +54,7 @@ export function StudioLogo({
             stroke="currentColor"
             strokeWidth="1.6"
             strokeLinecap="round"
-            className="text-[#1475BB] opacity-45 dark:text-[#F3C68F] dark:opacity-40"
+            opacity="0.55"
           />
           <line
             x1="16.5"
@@ -70,23 +64,22 @@ export function StudioLogo({
             stroke="currentColor"
             strokeWidth="1.6"
             strokeLinecap="round"
-            className="text-[#1475BB] opacity-45 dark:text-[#F3C68F] dark:opacity-40"
+            opacity="0.55"
           />
 
           {/* Friendly soft play triangle */}
           <path
             d="M10 8.5L16 12L10 15.5V8.5Z"
             fill="currentColor"
-            className="text-[#1A9CF9] dark:text-[#F3C68F]"
           />
 
           {/* Accent dot */}
-          <circle cx="18" cy="6.5" r="1.3" fill="#1A9CF9" className="dark:fill-[#E11D48]" />
+          <circle cx="18" cy="6.5" r="1.3" fill="var(--accent)" />
         </svg>
       </div>
 
       {withBadge ? (
-        <span className="font-mono-meta absolute -bottom-1 -right-1.5 rounded-full bg-[#1475BB] px-1 py-0.2 text-[9px] font-bold tracking-wider text-white uppercase shadow-xs dark:bg-[#8A5A2B]">
+        <span className="absolute -bottom-1 -right-1.5 rounded bg-[var(--accent)] px-1 text-[10px] font-semibold text-[var(--accent-ink)]">
           Pro
         </span>
       ) : null}
