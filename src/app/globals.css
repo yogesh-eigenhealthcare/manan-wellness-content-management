@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Brand and workflow colors sampled from the Manan Wellness reference. */
+/* Manan Wellness brand and workflow palette. */
 :root {
   color-scheme: light;
   --bg-deep: #ffffff;
@@ -18,8 +18,9 @@
   --border-strong: #b7c7b9;
 
   --accent: #34a853;
-  --accent-hover: #42b461;
   --accent-ink: #0b2010;
+  --primary-fill: #23783b;
+  --primary-hover: #1b6832;
   --accent-soft: #e8f4ec;
   --accent-text: #1a6130;
   --accent-border: #a9cdb3;
@@ -31,23 +32,23 @@
   --secondary-soft: var(--bg-raised);
   --secondary-border: var(--border-subtle);
 
-  --pastel-mint: #e8f4ec;
+  --pastel-mint: #ebf6ee;
   --mint-ink: #0f3119;
   --mint-line: #c4dfcb;
   --mint-dot: #28763e;
-  --pastel-sky: #e5eefd;
+  --pastel-sky: #e8f0fe;
   --sky-ink: #051d3f;
   --sky-line: #cbdcf5;
   --sky-dot: #345ba3;
-  --pastel-cream: #fef5dd;
+  --pastel-cream: #fef7e0;
   --cream-ink: #51300a;
   --cream-line: #e9d9a8;
   --cream-dot: #946014;
-  --pastel-rose: #fbe4e3;
+  --pastel-rose: #fce8e6;
   --rose-ink: #380004;
   --rose-line: #ebc6c5;
   --rose-dot: #a6434c;
-  --pastel-lavender: #f1e5fc;
+  --pastel-lavender: #f3e8fd;
   --lavender-ink: #300b5d;
   --lavender-line: #e0ccf3;
   --lavender-dot: #75459b;
@@ -65,23 +66,33 @@
 
 :root.dark {
   color-scheme: dark;
-  --bg-deep: #141a16;
-  --bg-app: #111713;
-  --bg-surface: #1a221c;
-  --bg-raised: #202c23;
-  --bg-hover: #29372d;
-  --bg-input: #171f19;
+  --bg-deep: #151619;
+  --bg-app: #101114;
+  --bg-surface: #181a1f;
+  --bg-raised: #22252b;
+  --bg-hover: #2b2f37;
+  --bg-input: #181a1f;
 
-  --text-primary: #edf3ee;
-  --text-secondary: #cad7cd;
-  --text-muted: #a8b9ab;
-  --border-subtle: #313e33;
-  --border-strong: #435549;
+  --text-primary: #f3f4f6;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-subtle: rgba(243, 244, 246, 0.09);
+  --border-strong: rgba(243, 244, 246, 0.18);
 
-  --accent-soft: #223b2a;
-  --accent-text: #95dfa7;
-  --accent-border: #3e6548;
-  --focus-ring: #74d88e;
+  --accent: #f2d9dc;
+  --accent-ink: #111827;
+  --accent-soft: rgba(251, 246, 238, 0.1);
+  --accent-text: #f3c68f;
+  --accent-border: rgba(243, 198, 143, 0.35);
+  --focus-ring: #f3c68f;
+  --primary-fill: #914753;
+  --primary-hover: #9c4d5a;
+
+  --secondary: #d9f2d8;
+  --secondary-hover: #e5f7e4;
+  --secondary-ink: #111827;
+  --secondary-soft: rgba(217, 242, 216, 0.14);
+  --secondary-border: rgba(217, 242, 216, 0.38);
 
   --pastel-mint: #223a2b;
   --mint-ink: #c9efd2;
@@ -104,10 +115,13 @@
   --lavender-line: #503c61;
   --lavender-dot: #cda3ef;
 
-  --positive: #91dfa5;
-  --warning: #ebc477;
-  --danger: #f3a8ae;
-  --masthead-bg: #173823;
+  --positive: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --masthead-bg: var(--bg-surface);
+  --masthead-ink: var(--text-primary);
+  --masthead-muted: var(--text-secondary);
+  accent-color: #4f46e5;
 }
 
 body {
@@ -162,14 +176,14 @@ body {
 
 .studio-btn-primary,
 .studio-btn-accent {
-  background-color: var(--accent);
-  color: var(--accent-ink);
+  background-color: var(--primary-fill);
+  color: #ffffff;
   transition: background-color 150ms var(--ease-studio), transform 120ms var(--ease-studio);
 }
 
 .studio-btn-primary:hover:not(:disabled),
 .studio-btn-accent:hover:not(:disabled) {
-  background-color: var(--accent-hover);
+  background-color: var(--primary-hover);
 }
 
 .studio-btn-primary:active:not(:disabled),
@@ -355,6 +369,19 @@ a:focus-visible {
 .studio-tone-dot {
   background-color: var(--tone-dot);
   flex: none;
+}
+
+.studio-tone-interactive {
+  transition: border-color 150ms var(--ease-studio);
+}
+
+.studio-tone-interactive:hover {
+  border-color: var(--tone-dot);
+}
+
+.studio-kanban {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .studio-calendar-card {

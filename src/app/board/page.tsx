@@ -103,9 +103,9 @@ export default function BoardPage() {
         <search>
           <form
             onSubmit={(e) => e.preventDefault()}
-            className="studio-surface grid grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(10rem,1.4fr)_repeat(5,minmax(8.5rem,1fr))]"
+            className="studio-surface grid grid-cols-1 gap-3 rounded-2xl border p-3 sm:grid-cols-2 lg:grid-cols-7"
           >
-            <div className="relative min-w-0">
+            <div className="relative lg:col-span-2">
               <Search
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]"
                 strokeWidth={1.5}

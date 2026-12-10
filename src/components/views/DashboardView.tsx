@@ -2,17 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   ExternalLink,
-  Film,
-  Layers,
   Play,
   Plus,
 } from "lucide-react";
 import { ModalDialog } from "@/components/ui/ModalDialog";
+import { WorkflowMetricCards } from "@/components/ui/WorkflowMetricCards";
 import { ContentThumbnail } from "@/components/video/ContentThumbnail";
 import { STATUS_META, isGate1Pending, isGate2Pending } from "@/lib/workflow";
 import { formatLabel, type ContentItem } from "@/types/content";
@@ -86,10 +83,10 @@ export function DashboardView({
     const gate1 = items.filter((i) => isGate1Pending(i.status)).length;
     const inProd = items.filter(
       (i) =>
-        i.status === "approved_for_production" ||
-        i.status === "in_production" ||
-        i.status === "changes_requested"
+        i.status === "approved_for_production" || i.status === "in_production"
     ).length;
+
+    const rework = items.filter((i) => i.status === "changes_requested").length;
 
     return {
       total: items.length,
@@ -98,6 +95,7 @@ export function DashboardView({
       gate2,
       gate1,
       inProd,
+      rework,
     };
   }, [items]);
 
@@ -138,44 +136,11 @@ export function DashboardView({
     );
   };
 
-  const summary = [
-    {
-      label: "Ready & posted",
-      count: stats.posted + stats.ready,
-      detail: `${stats.ready} ready`,
-      page: "content",
-      icon: CheckCircle2,
-      tone: STATUS_META.approved_to_post.toneClass,
-    },
-    {
-      label: "In production & rework",
-      count: stats.inProd,
-      detail: null,
-      page: "board",
-      icon: Film,
-      tone: STATUS_META.in_production.toneClass,
-    },
-    {
-      label: "Pending manager approval",
-      count: stats.gate1 + stats.gate2,
-      detail: `${stats.gate2} in final review`,
-      page: "board",
-      icon: Clock,
-      tone: STATUS_META.draft_review.toneClass,
-    },
-    {
-      label: "Total pipeline ideas",
-      count: stats.total,
-      detail: null,
-      page: "insights",
-      icon: Layers,
-      tone: STATUS_META.idea_pending.toneClass,
-    },
-  ] as const;
   const stages = [
     { label: "Idea pending", count: stats.gate1, tone: STATUS_META.idea_pending.toneClass },
-    { label: "In production and rework", count: stats.inProd, tone: STATUS_META.in_production.toneClass },
+    { label: "Approved and in production", count: stats.inProd, tone: STATUS_META.in_production.toneClass },
     { label: "Final review", count: stats.gate2, tone: STATUS_META.draft_review.toneClass },
+    { label: "Changes requested", count: stats.rework, tone: STATUS_META.changes_requested.toneClass },
     { label: "Approved to post", count: stats.ready, tone: STATUS_META.approved_to_post.toneClass },
     { label: "Posted live", count: stats.posted, tone: STATUS_META.posted.toneClass },
   ];
@@ -210,27 +175,17 @@ export function DashboardView({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {summary.map(({ label, count, detail, page, icon: Icon, tone }) => (
-          <button
-            key={label}
-            type="button"
-            onClick={() => onNavigate(page)}
-            className="studio-surface studio-interactive min-w-0 rounded-xl border p-4 text-left"
-          >
-            <div className="flex min-h-8 items-center justify-between gap-2">
-              <span className={`studio-tone grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
-                <Icon aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              </span>
-              {detail && (
-                <span className="text-right text-xs text-[var(--text-muted)]">{detail}</span>
-              )}
-            </div>
-            <p className="mt-3 text-[28px] font-semibold leading-none tabular-nums">{count}</p>
-            <p className="mt-2 text-sm text-[var(--text-secondary)]">{label}</p>
-          </button>
-        ))}
-      </div>
+      <WorkflowMetricCards
+        counts={{
+          idea_pending: stats.gate1,
+          in_production: stats.inProd,
+          draft_review: stats.gate2,
+          changes_requested: stats.rework,
+          approved_to_post: stats.ready + stats.posted,
+        }}
+        details={{ approved_to_post: `${stats.ready} ready · ${stats.posted} posted` }}
+        onNavigate={onNavigate}
+      />
 
       {/* YouTube Studio 3-Column Grid */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
@@ -314,9 +269,12 @@ export function DashboardView({
 
         {/* Column 2: Pipeline Analytics (YT Studio Channel Analytics style) */}
         <section className="studio-surface rounded-2xl border p-5">
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            Pipeline analytics
-          </h2>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Pipeline analytics
+            </h2>
+            <span className="text-xs tabular-nums text-[var(--text-muted)]">{stats.total} total</span>
+          </div>
 
           <ul className="mt-4 space-y-4">
             {stages.map(({ label, count, tone }) => (
