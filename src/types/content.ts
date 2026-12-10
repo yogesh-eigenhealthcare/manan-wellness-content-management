@@ -139,7 +139,30 @@ export const TOPIC_OPTIONS = [
 
 export const TEAM_ASSIGNEE_OPTIONS = [
   "animation team",
-  "pragati mam",
+  "pragati",
   "avantika",
   "content team",
 ] as const;
+
+/**
+ * Strips honorific "mam" (e.g. "Pragati Mam" -> "Pragati", "pragati mam" -> "pragati")
+ * and collapses extra whitespace so team member names stay consistent.
+ */
+export function normalizeAssigneeName(name: string): string {
+  return name.replace(/\bmam\b/gi, "").replace(/\s+/g, " ").trim();
+}
+
+export function normalizeAssignees(names?: string[] | null): string[] {
+  if (!names || names.length === 0) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of names) {
+    const cleaned = normalizeAssigneeName(raw);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(cleaned);
+  }
+  return result;
+}

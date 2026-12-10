@@ -11,6 +11,7 @@ import {
   History,
   Link2,
   MessageSquare,
+  Pencil,
   Play,
   RotateCcw,
   Send,
@@ -162,6 +163,7 @@ export function ContentDetailView({
   const [scriptText, setScriptText] = useState(item.scriptText ?? "");
   const [hashtagsText, setHashtagsText] = useState((item.hashtags ?? []).join(" "));
   const [assignedTo, setAssignedTo] = useState<string[]>(item.assignedTo ?? []);
+  const [editingAssignees, setEditingAssignees] = useState(false);
   const [targetPostDate, setTargetPostDate] = useState(item.targetPostDate ?? "");
 
   const [busy, setBusy] = useState(false);
@@ -196,6 +198,7 @@ export function ContentDetailView({
     setScriptText(item.scriptText ?? "");
     setHashtagsText((item.hashtags ?? []).join(" "));
     setAssignedTo(item.assignedTo ?? []);
+    setEditingAssignees(false);
     setTargetPostDate(item.targetPostDate ?? "");
   }, [item]);
 
@@ -799,28 +802,64 @@ export function ContentDetailView({
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
-                  Assigned team
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {TEAM_ASSIGNEE_OPTIONS.map((person) => {
-                    const active = assignedTo.includes(person);
-                    return (
-                      <button
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-xs text-[var(--text-muted)]">
+                    Assigned team
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingAssignees((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
+                  >
+                    {editingAssignees ? (
+                      <>
+                        <Check className="h-3 w-3" />
+                        Done
+                      </>
+                    ) : (
+                      <>
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </>
+                    )}
+                  </button>
+                </div>
+                {editingAssignees ? (
+                  <div className="flex flex-wrap gap-2">
+                    {TEAM_ASSIGNEE_OPTIONS.map((person) => {
+                      const active = assignedTo.includes(person);
+                      return (
+                        <button
+                          key={person}
+                          type="button"
+                          onClick={() => toggleAssignee(person)}
+                          className={`h-8 rounded-full border px-3 text-xs capitalize transition-colors ${
+                            active
+                              ? "border-[var(--accent-border)] bg-[var(--accent)] font-medium text-[var(--accent-ink)]"
+                              : "studio-surface text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                          }`}
+                        >
+                          {person}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : assignedTo.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {assignedTo.map((person) => (
+                      <span
                         key={person}
-                        type="button"
-                        onClick={() => toggleAssignee(person)}
-                        className={`h-8 rounded-full border px-3 text-xs capitalize transition-colors ${
-                          active
-                            ? "border-[var(--accent-border)] bg-[var(--accent)] font-medium text-[var(--accent-ink)]"
-                            : "studio-surface text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                        }`}
+                        className="inline-flex h-8 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent)] px-3 text-xs font-medium capitalize text-[var(--accent-ink)]"
                       >
                         {person}
-                      </button>
-                    );
-                  })}
-                </div>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Unassigned
+                  </p>
+                )}
               </div>
 
               <div>

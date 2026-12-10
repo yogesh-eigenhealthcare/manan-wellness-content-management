@@ -17,14 +17,15 @@ import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { getTodayDateString } from "@/lib/date";
 import type { PreparedDraftFile } from "@/lib/fileUpload";
-import type {
-  CommentActionType,
-  ContentComment,
-  ContentFormat,
-  ContentItem,
-  DraftSubmission,
-  EffortLevel,
-  HashtagPreset,
+import {
+  normalizeAssignees,
+  type CommentActionType,
+  type ContentComment,
+  type ContentFormat,
+  type ContentItem,
+  type DraftSubmission,
+  type EffortLevel,
+  type HashtagPreset,
 } from "@/types/content";
 
 export interface SubmitIdeaInput {
@@ -62,10 +63,14 @@ export function useContentItems() {
     const unsubItems = onSnapshot(
       query(collection(db, "contentItems"), orderBy("updatedAt", "desc")),
       (snap) => {
-        const list = snap.docs.map((d) => ({
-          id: d.id,
-          ...(d.data() as Omit<ContentItem, "id">),
-        }));
+        const list = snap.docs.map((d) => {
+          const data = d.data() as Omit<ContentItem, "id">;
+          return {
+            id: d.id,
+            ...data,
+            assignedTo: normalizeAssignees(data.assignedTo),
+          };
+        });
         setItems(list);
         setLoading(false);
       },
@@ -142,7 +147,7 @@ export function useContentItems() {
       scriptUrl: input.scriptUrl.trim(),
       scriptText: input.scriptText.trim(),
       hashtags: input.hashtags,
-      assignedTo: input.assignedTo,
+      assignedTo: normalizeAssignees(input.assignedTo),
       targetPostDate: input.targetPostDate || null,
       submittedDate: getTodayDateString(),
       isPriority: Boolean(input.isPriority),
@@ -183,7 +188,7 @@ export function useContentItems() {
       updatedAt: serverTimestamp(),
     };
     if (overrides?.assignedTo) {
-      payload.assignedTo = overrides.assignedTo;
+      payload.assignedTo = normalizeAssignees(overrides.assignedTo);
     }
     if (overrides?.effortLevel) {
       payload.effortLevel = overrides.effortLevel;
@@ -385,10 +390,14 @@ export function useContentItems() {
       >
     >
   ) => {
-    await updateDoc(doc(db, "contentItems", itemId), {
+    const payload = {
       ...updates,
+      ...(updates.assignedTo !== undefined
+        ? { assignedTo: normalizeAssignees(updates.assignedTo) }
+        : {}),
       updatedAt: serverTimestamp(),
-    });
+    };
+    await updateDoc(doc(db, "contentItems", itemId), payload);
   };
 
   const deleteContentItem = async (itemId: string) => {
