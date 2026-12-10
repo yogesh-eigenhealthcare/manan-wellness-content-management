@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Eye, EyeOff, Lock } from "lucide-react";
+import { StudioLogo } from "@/components/ui/StudioLogo";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function LoginScreen() {
@@ -46,19 +47,13 @@ export function LoginScreen() {
     <main className="flex min-h-dvh items-center justify-center bg-[var(--bg-app)] p-6">
       <div className="studio-surface w-full max-w-md rounded-2xl border p-6 sm:p-8">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-white px-2.5">
-            <img
-              src="https://mananwellness.com/svg/manan-logo.svg"
-              alt="Manan Wellness"
-              className="h-6 w-auto"
-            />
-          </div>
+          <StudioLogo size="lg" />
           <div>
-            <h1 className="font-display text-xl font-semibold text-[var(--text-primary)]">
-              Manan Wellness Studio
+            <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+              Content Studio
             </h1>
             <p className="text-xs text-[var(--text-muted)]">
-              Content planning and two-gate approval
+              Manan Wellness
             </p>
           </div>
         </div>
