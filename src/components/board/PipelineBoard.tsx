@@ -233,7 +233,7 @@ export function PipelineBoard({
         type="button"
         onClick={() => onSelectItem(item)}
         style={delayMs !== undefined ? { animationDelay: `${delayMs}ms` } : undefined}
-        className={`group w-full space-y-2 rounded-xl border border-[#9FD0FB] bg-white p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#F5FAFF] active:scale-[0.99] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38] ${
+        className={`group w-full space-y-2 rounded-xl border border-[#B8E0FD] bg-[#E8F5FE] p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#DDF0FE] active:scale-[0.99] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38] ${
           delayMs !== undefined ? "animate-board-card" : ""
         }`}
       >
@@ -297,7 +297,7 @@ export function PipelineBoard({
     return (
       <section
         key={expandedCol.title}
-        className="animate-board-view rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 p-4 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
+        className="animate-board-view rounded-2xl border border-[#B8E0FD] bg-[#F5FAFF] p-4 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
       >
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2.5">
@@ -320,7 +320,7 @@ export function PipelineBoard({
         </header>
 
         {colItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#9FD0FB] bg-white/80 p-8 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
+          <div className="rounded-xl border border-dashed border-[#B8E0FD] bg-[#E8F5FE]/80 p-8 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
             No items
           </div>
         ) : (
@@ -342,7 +342,7 @@ export function PipelineBoard({
         return (
           <section
             key={col.title}
-            className="flex w-72 shrink-0 flex-col rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
+            className="flex w-72 shrink-0 flex-col rounded-2xl border border-[#B8E0FD] bg-[#F5FAFF] shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
           >
             <header className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
               <div className="flex items-center gap-2">
@@ -358,7 +358,7 @@ export function PipelineBoard({
 
             <div className="flex flex-col gap-2.5 p-2.5">
               {visibleItems.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#9FD0FB] bg-white/80 p-4 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
+                <div className="rounded-xl border border-dashed border-[#B8E0FD] bg-[#E8F5FE]/80 p-4 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
                   No items
                 </div>
               ) : (

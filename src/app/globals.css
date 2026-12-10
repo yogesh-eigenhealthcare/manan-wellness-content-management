@@ -6,10 +6,11 @@
 
   /* Light Mode Blue Palette */
   --bg-deep: #ffffff;
-  --bg-app: #e8f5fe;
-  --bg-surface: #ffffff;
+  --bg-app: #ffffff;
+  --bg-surface: #e8f5fe;
   --bg-raised: #ddf0fe;
-  --bg-hover: #b8e0fd;
+  --bg-hover: #d0e9fc;
+  --bg-input: #ffffff;
 
   --text-primary: #093757;
   --text-secondary: #0c4670;
@@ -54,6 +55,7 @@
     --bg-surface: #181a1f;
     --bg-raised: #22252b;
     --bg-hover: #2b2f37;
+    --bg-input: #181a1f;
 
     --text-primary: #f3f4f6;
     --text-secondary: #cbd5e1;
@@ -96,6 +98,7 @@
     --bg-surface: #181a1f;
     --bg-raised: #22252b;
     --bg-hover: #2b2f37;
+    --bg-input: #181a1f;
 
     --text-primary: #f3f4f6;
     --text-secondary: #cbd5e1;
@@ -134,10 +137,11 @@
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
     --bg-deep: #ffffff;
-    --bg-app: #e8f5fe;
-    --bg-surface: #ffffff;
+    --bg-app: #ffffff;
+    --bg-surface: #e8f5fe;
     --bg-raised: #ddf0fe;
-    --bg-hover: #b8e0fd;
+    --bg-hover: #d0e9fc;
+    --bg-input: #ffffff;
 
     --text-primary: #093757;
     --text-secondary: #0c4670;
@@ -218,7 +222,7 @@ body {
 }
 
 .studio-input {
-  background-color: var(--bg-surface);
+  background-color: var(--bg-input);
   border-color: var(--border-strong);
   color: var(--text-primary);
   transition: border-color 150ms var(--ease-studio), background-color 150ms var(--ease-studio);
