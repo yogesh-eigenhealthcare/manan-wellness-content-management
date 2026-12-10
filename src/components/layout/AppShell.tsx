@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  CalendarDays,
   Columns3,
   Film,
   LayoutDashboard,
@@ -104,6 +105,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: <Columns3 className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
       badge: pendingApprovalsCount > 0 ? pendingApprovalsCount : undefined,
       match: (p) => p.startsWith("/board"),
+    },
+    {
+      href: "/calendar",
+      label: "Posting Calendar",
+      icon: <CalendarDays className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
+      match: (p) => p === "/calendar",
     },
     {
       href: "/insights",

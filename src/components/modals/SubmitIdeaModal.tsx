@@ -65,8 +65,10 @@ export function SubmitIdeaModal({
     setError(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const form = e.currentTarget;
+    const targetPostDate = new FormData(form).get("targetPostDate");
     setSubmitting(true);
     setError(null);
     try {
@@ -93,9 +95,10 @@ export function SubmitIdeaModal({
         scriptText: "",
         hashtags,
         assignedTo,
-        targetPostDate: null,
+        targetPostDate: typeof targetPostDate === "string" && targetPostDate ? targetPostDate : null,
         isPriority,
       });
+      form.reset();
       resetForm();
       onClose();
     } catch (err: unknown) {
@@ -197,6 +200,23 @@ export function SubmitIdeaModal({
                 <option value="general">General</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="idea-target-date"
+              className="mb-1 block text-xs text-[var(--text-muted)]"
+            >
+              Target post date (optional)
+            </label>
+            <input
+              id="idea-target-date"
+              name="targetPostDate"
+              type="date"
+              min="0001-01-01"
+              max="9999-12-31"
+              className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
+            />
           </div>
 
           <div>
