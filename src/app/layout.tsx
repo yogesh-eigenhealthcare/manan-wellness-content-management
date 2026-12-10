@@ -13,9 +13,9 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Manan Wellness Studio",
+  title: "Content Studio · Manan Wellness",
   description:
-    "Two-gate content planning, production, and approval studio for Manan Wellness.",
+    "Content planning, production, and approval studio for Manan Wellness.",
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
