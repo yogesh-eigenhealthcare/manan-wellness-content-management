@@ -40,7 +40,7 @@ function ItemDetailInner() {
         <button
           type="button"
           onClick={() => router.push(backTarget.href)}
-          className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+          className="rounded-lg hover:cursor-pointer bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
         >
           Back to {backTarget.label}
         </button>

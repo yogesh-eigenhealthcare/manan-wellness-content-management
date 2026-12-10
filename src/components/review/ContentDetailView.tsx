@@ -426,7 +426,7 @@ export function ContentDetailView({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
               <span>Back to {backLabel}</span>
