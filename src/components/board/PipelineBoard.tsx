@@ -23,37 +23,37 @@ const INITIAL_COLUMN_ITEMS = 4;
 const KANBAN_COLUMNS: {
   title: string;
   statuses: WorkflowStatus[];
-  dotClass: string;
+  toneClass: string;
 }[] = [
   {
     title: "Idea pending",
     statuses: ["idea_pending"],
-    dotClass: "bg-amber-500",
+    toneClass: STATUS_META.idea_pending.toneClass,
   },
   {
     title: "Approved and in production",
     statuses: ["approved_for_production", "in_production"],
-    dotClass: "bg-sky-500",
+    toneClass: STATUS_META.in_production.toneClass,
   },
   {
     title: "Final review",
     statuses: ["draft_review"],
-    dotClass: "bg-amber-400",
+    toneClass: STATUS_META.draft_review.toneClass,
   },
   {
     title: "Changes requested",
     statuses: ["changes_requested"],
-    dotClass: "bg-orange-500",
+    toneClass: STATUS_META.changes_requested.toneClass,
   },
   {
     title: "Ready to post",
     statuses: ["approved_to_post"],
-    dotClass: "bg-emerald-500",
+    toneClass: STATUS_META.approved_to_post.toneClass,
   },
   {
     title: "Posted",
     statuses: ["posted"],
-    dotClass: "bg-teal-500",
+    toneClass: STATUS_META.posted.toneClass,
   },
 ];
 
@@ -144,11 +144,9 @@ export function PipelineBoard({
                     </td>
                     <td data-label="Status">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${meta.badgeClass}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium studio-tone ${meta.toneClass}`}
                       >
-                        <span
-                          className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
-                        />
+                        <span aria-hidden="true" className="studio-tone-dot size-1.5 rounded-full" />
                         {meta.shortLabel}
                       </span>
                     </td>
@@ -208,7 +206,7 @@ export function PipelineBoard({
         {
           title: "Parked",
           statuses: ["idea_rejected"] as WorkflowStatus[],
-          dotClass: "bg-rose-500",
+          toneClass: STATUS_META.idea_rejected.toneClass,
         },
       ]
     : KANBAN_COLUMNS;
@@ -233,42 +231,39 @@ export function PipelineBoard({
         type="button"
         onClick={() => onSelectItem(item)}
         style={delayMs !== undefined ? { animationDelay: `${delayMs}ms` } : undefined}
-        className={`group w-full space-y-2 rounded-xl border border-[#9FD0FB] bg-white p-2.5 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-[#1A9CF9] hover:bg-[#F5FAFF] active:scale-[0.99] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D] dark:hover:border-[rgba(243,198,143,0.4)] dark:hover:bg-[#2A2E38] ${
+        className={`studio-tone studio-tone-interactive ${meta.toneClass} flex w-full min-w-0 flex-col gap-2.5 rounded-[10px] border p-3 text-left ${
           delayMs !== undefined ? "animate-board-card" : ""
         }`}
       >
-        <ContentThumbnail
-          format={item.format}
-          referenceUrl={item.referenceUrl}
-          referenceBackupUrl={item.referenceBackupUrl}
-          latestDraftUrl={item.latestDraftUrl}
-          latestDraftKind={item.latestDraftKind}
-          title={item.title}
-          size="card"
-        />
-
-        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-          <span className="truncate">
-            <span className="font-mono-meta mr-1">#{item.serialNo}</span>·{" "}
-            {item.topicType}
-          </span>
+        <div className="flex w-full min-w-0 items-center gap-2 text-xs text-[var(--text-muted)]">
+          <ContentThumbnail
+            format={item.format}
+            referenceUrl={item.referenceUrl}
+            referenceBackupUrl={item.referenceBackupUrl}
+            latestDraftUrl={item.latestDraftUrl}
+            latestDraftKind={item.latestDraftKind}
+            title={item.title}
+            size="compact"
+          />
+          <div className="min-w-0">
+            <p className="truncate font-medium">{formatLabel(item.format)}</p>
+            <p className="truncate"><span className="tabular-nums">#{item.serialNo}</span> · {item.topicType}</p>
+          </div>
         </div>
 
-        <div className="line-clamp-2 text-sm font-medium text-[var(--text-primary)]">
+        <div className="line-clamp-2 [overflow-wrap:anywhere] text-sm font-semibold leading-5">
           {item.title}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
+        <div className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-t border-[var(--border-subtle)] pt-2 text-xs text-[var(--text-muted)]">
           <span
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${meta.badgeClass}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium studio-tone ${meta.toneClass}`}
           >
-            <span
-              className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
-            />
+            <span aria-hidden="true" className="studio-tone-dot size-1.5 rounded-full" />
             {meta.shortLabel}
           </span>
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="font-mono-meta text-[10px] text-[var(--text-muted)]">
+            <span className="font-mono-meta whitespace-nowrap text-[11px] text-[var(--text-muted)]">
               {formatSubmittedDate(item)}
             </span>
             {item.latestDraftVersion > 0 ? (
@@ -297,20 +292,20 @@ export function PipelineBoard({
     return (
       <section
         key={expandedCol.title}
-        className="animate-board-view rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 p-4 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
+        className="studio-raised animate-board-view rounded-xl border p-4"
       >
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-3">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => setExpandedColumn(null)}
-              className="studio-surface inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium text-[var(--text-primary)] transition-all duration-150 hover:bg-[var(--bg-hover)] active:scale-95"
+              className="studio-surface studio-interactive inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium"
             >
               <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>All categories</span>
             </button>
-            <span className={`inline-block h-2.5 w-2.5 rounded-full ${expandedCol.dotClass}`} />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            <h2 className={`studio-tone inline-flex items-center gap-2 rounded-md border px-2 py-1 text-sm font-semibold ${expandedCol.toneClass}`}>
+              <span aria-hidden="true" className="studio-tone-dot size-2 rounded-full" />
               {expandedCol.title}
             </h2>
             <span className="font-mono-meta rounded-full bg-[var(--bg-surface)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-secondary)]">
@@ -320,7 +315,7 @@ export function PipelineBoard({
         </header>
 
         {colItems.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#9FD0FB] bg-white/80 p-8 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
+          <div className="rounded-xl border border-dashed border-[var(--border-strong)] p-8 text-center text-xs text-[var(--text-muted)]">
             No items
           </div>
         ) : (
@@ -333,7 +328,12 @@ export function PipelineBoard({
   }
 
   return (
-    <div className="animate-board-view flex items-start gap-4 overflow-x-auto pb-4">
+    <div
+      role="region"
+      aria-label="Workflow lanes"
+      tabIndex={0}
+      className="studio-kanban animate-board-view grid auto-cols-[min(80vw,17rem)] grid-flow-col items-start gap-3 overflow-x-auto rounded-xl p-1 pb-3 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] sm:auto-cols-[minmax(12rem,1fr)]"
+    >
       {columns.map((col) => {
         const colItems = getColumnItems(col);
         const visibleItems = colItems.slice(0, INITIAL_COLUMN_ITEMS);
@@ -342,23 +342,23 @@ export function PipelineBoard({
         return (
           <section
             key={col.title}
-            className="flex w-72 shrink-0 flex-col rounded-2xl border border-[#9FD0FB] bg-[#D0E8FC]/85 shadow-xs dark:border-[rgba(243,244,246,0.12)] dark:bg-[#15181E]"
+            className="studio-raised flex min-h-64 min-w-0 flex-col rounded-xl border"
           >
-            <header className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span className={`inline-block h-2 w-2 rounded-full ${col.dotClass}`} />
-                <h2 className="text-xs font-semibold text-[var(--text-primary)]">
+            <header className={`studio-tone flex min-h-14 items-center justify-between gap-2 rounded-t-[11px] border-b px-3 py-2 ${col.toneClass}`}>
+              <div className="flex min-w-0 items-center gap-2">
+                <span aria-hidden="true" className="studio-tone-dot size-2 rounded-full" />
+                <h2 className="text-[13px] font-semibold leading-5">
                   {col.title}
                 </h2>
               </div>
-              <span className="font-mono-meta rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+              <span className="shrink-0 rounded-md bg-[var(--bg-surface)] px-1.5 py-0.5 text-xs font-semibold tabular-nums">
                 {colItems.length}
               </span>
             </header>
 
-            <div className="flex flex-col gap-2.5 p-2.5">
+            <div className="flex flex-1 flex-col gap-2.5 p-2.5">
               {visibleItems.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#9FD0FB] bg-white/80 p-4 text-center text-xs text-[var(--text-muted)] dark:border-[rgba(243,244,246,0.14)] dark:bg-[#22252D]/60">
+                <div className="flex flex-1 items-center justify-center rounded-lg px-3 py-4 text-center text-[13px] text-[var(--text-muted)]">
                   No items
                 </div>
               ) : (
@@ -369,7 +369,7 @@ export function PipelineBoard({
                 <button
                   type="button"
                   onClick={() => setExpandedColumn(col.title)}
-                  className="studio-btn-secondary h-8 w-full rounded-full text-xs font-medium"
+                  className="studio-btn-secondary h-8 w-full rounded-lg text-xs font-medium"
                 >
                   Show more ({remaining})
                 </button>

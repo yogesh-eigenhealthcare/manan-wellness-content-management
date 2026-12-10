@@ -37,7 +37,7 @@ export function WorkflowProgressBar({ status }: WorkflowProgressBarProps) {
             className="h-full rounded-full transition-[width] duration-300"
             style={{
               width: `${percent}%`,
-              backgroundColor: isRework ? "var(--warning)" : "var(--positive)",
+              backgroundColor: isRework ? "var(--rose-dot)" : "var(--accent)",
             }}
           />
         </div>
@@ -59,9 +59,9 @@ export function WorkflowProgressBar({ status }: WorkflowProgressBarProps) {
                 <span
                   className={`flex h-6 w-6 items-center justify-center rounded-full border text-[11px] font-semibold transition-colors ${
                     done
-                      ? "border-[var(--positive)] bg-[var(--positive)] text-white"
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-ink)]"
                       : current && isRework
-                        ? "border-[#ea580c] bg-[#ffedd5] text-[#9a3412] ring-4 ring-[#ffedd5]/70 dark:border-orange-400 dark:bg-orange-500/20 dark:text-orange-200 dark:ring-orange-500/20"
+                        ? "studio-tone tone-rose ring-4 ring-[var(--pastel-rose)]"
                         : current
                           ? "border-[var(--positive)] bg-[var(--bg-surface)] text-[var(--positive)] ring-4 ring-[var(--pastel-mint)]"
                           : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-muted)]"

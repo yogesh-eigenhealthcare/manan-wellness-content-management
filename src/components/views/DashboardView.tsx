@@ -2,17 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   ExternalLink,
-  Film,
-  Layers,
   Play,
   Plus,
 } from "lucide-react";
 import { ModalDialog } from "@/components/ui/ModalDialog";
+import { WorkflowMetricCards } from "@/components/ui/WorkflowMetricCards";
 import { ContentThumbnail } from "@/components/video/ContentThumbnail";
 import { STATUS_META, isGate1Pending, isGate2Pending } from "@/lib/workflow";
 import { formatLabel, type ContentItem } from "@/types/content";
@@ -86,10 +83,10 @@ export function DashboardView({
     const gate1 = items.filter((i) => isGate1Pending(i.status)).length;
     const inProd = items.filter(
       (i) =>
-        i.status === "approved_for_production" ||
-        i.status === "in_production" ||
-        i.status === "changes_requested"
+        i.status === "approved_for_production" || i.status === "in_production"
     ).length;
+
+    const rework = items.filter((i) => i.status === "changes_requested").length;
 
     return {
       total: items.length,
@@ -98,6 +95,7 @@ export function DashboardView({
       gate2,
       gate1,
       inProd,
+      rework,
     };
   }, [items]);
 
@@ -138,126 +136,59 @@ export function DashboardView({
     );
   };
 
+  const stages = [
+    { label: "Idea pending", count: stats.gate1, tone: STATUS_META.idea_pending.toneClass },
+    { label: "Approved and in production", count: stats.inProd, tone: STATUS_META.in_production.toneClass },
+    { label: "Final review", count: stats.gate2, tone: STATUS_META.draft_review.toneClass },
+    { label: "Changes requested", count: stats.rework, tone: STATUS_META.changes_requested.toneClass },
+    { label: "Approved to post", count: stats.ready, tone: STATUS_META.approved_to_post.toneClass },
+    { label: "Posted live", count: stats.posted, tone: STATUS_META.posted.toneClass },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Page Title Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="studio-masthead flex flex-wrap items-end justify-between gap-5 rounded-2xl border-l-4 border-[var(--accent)] px-5 py-6 sm:px-7 sm:py-8">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+          <h1 className="font-display text-[32px] font-semibold leading-tight tracking-tight sm:text-[40px]">
             Channel dashboard
           </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Welcome back. Here&apos;s what&apos;s moving across your content studio.
+          <p className="mt-2 text-sm text-[var(--masthead-muted)] sm:text-base">
+            Plan, review, and publish Manan Wellness content
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => onNavigate("content")}
-            className="studio-btn-secondary inline-flex h-9 items-center rounded-full px-4 text-sm font-medium"
+            className="inline-flex h-10 items-center rounded-lg border border-[var(--masthead-muted)]/50 px-4 text-sm font-medium transition-colors hover:bg-white/10"
           >
             All content
           </button>
           <button
             type="button"
             onClick={onNewIdea}
-            className="studio-btn-accent inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium"
+            className="studio-btn-accent inline-flex h-10 items-center gap-2 rounded-lg px-4 text-sm font-semibold"
           >
-            <Plus className="h-4 w-4" strokeWidth={1.75} />
+            <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
             <span>New idea</span>
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Summary Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => onNavigate("content")}
-          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <CheckCircle2 className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
-              {stats.ready} ready
-            </span>
-          </div>
-          <div className="tabular-nums mt-5 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {stats.posted + stats.ready}
-          </div>
-          <div className="mt-1 text-sm text-[var(--text-secondary)]">
-            Ready &amp; posted
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate("board")}
-          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <Film className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
-              Active
-            </span>
-          </div>
-          <div className="tabular-nums mt-5 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {stats.inProd}
-          </div>
-          <div className="mt-1 text-sm text-[var(--text-secondary)]">
-            In production &amp; rework
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate("board")}
-          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <Clock className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)]">
-              {stats.gate2} final
-            </span>
-          </div>
-          <div className="tabular-nums mt-5 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {stats.gate1 + stats.gate2}
-          </div>
-          <div className="mt-1 text-sm text-[var(--text-secondary)]">
-            Pending manager approval
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate("insights")}
-          className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 text-left shadow-xs transition-all duration-150 hover:-translate-y-0.5 hover:border-[var(--accent)]"
-        >
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <Layers className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
-              All formats
-            </span>
-          </div>
-          <div className="tabular-nums mt-5 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {stats.total}
-          </div>
-          <div className="mt-1 text-sm text-[var(--text-secondary)]">
-            Total pipeline ideas
-          </div>
-        </button>
-      </div>
+      <WorkflowMetricCards
+        counts={{
+          idea_pending: stats.gate1,
+          in_production: stats.inProd,
+          draft_review: stats.gate2,
+          changes_requested: stats.rework,
+          approved_to_post: stats.ready + stats.posted,
+        }}
+        details={{ approved_to_post: `${stats.ready} ready · ${stats.posted} posted` }}
+        onNavigate={onNavigate}
+      />
 
       {/* YouTube Studio 3-Column Grid */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         {/* Column 1: Priority for Review (if any) or Awaiting Manager Review */}
         <section className="studio-surface rounded-2xl border p-5">
           <div className="mb-4 flex items-baseline justify-between gap-2">
@@ -308,11 +239,12 @@ export function DashboardView({
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                         <span
-                          className={`inline-block h-1.5 w-1.5 rounded-full ${meta.dotClass}`}
+                          aria-hidden="true"
+                          className={`studio-tone-dot size-1.5 rounded-full ${meta.toneClass}`}
                         />
                         <span>{meta.shortLabel}</span>
                         {item.isPriority ? (
-                          <span className="ml-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300">
+                          <span className="ml-1 studio-tone tone-cream rounded px-1.5 py-0.5 text-[11px] font-semibold">
                             Priority
                           </span>
                         ) : null}
@@ -337,52 +269,29 @@ export function DashboardView({
 
         {/* Column 2: Pipeline Analytics (YT Studio Channel Analytics style) */}
         <section className="studio-surface rounded-2xl border p-5">
-          <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            Pipeline analytics
-          </h2>
-
-          <div className="mt-4 rounded-xl bg-[var(--secondary-soft)] px-4 py-3">
-            <div className="text-xs font-medium text-[var(--text-secondary)]">Total items</div>
-            <div className="tabular-nums mt-1 text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
-              {stats.total}
-            </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-base font-semibold text-[var(--text-primary)]">
+              Pipeline analytics
+            </h2>
+            <span className="text-xs tabular-nums text-[var(--text-muted)]">{stats.total} total</span>
           </div>
 
-          <div className="mt-5 space-y-3 border-t border-[var(--border-subtle)] pt-4 text-sm">
-            <div className="text-xs font-medium text-[var(--text-muted)]">
-              Stage summary
-            </div>
-            <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Idea pending</span>
-              <span className="font-mono-meta text-[var(--text-primary)]">
-                {stats.gate1}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>In production and rework</span>
-              <span className="font-mono-meta text-[var(--text-primary)]">
-                {stats.inProd}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Final review</span>
-              <span className="font-mono-meta text-[var(--text-primary)]">
-                {stats.gate2}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Approved to post</span>
-              <span className="font-mono-meta text-[var(--text-primary)]">
-                {stats.ready}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-[var(--text-secondary)]">
-              <span>Posted live</span>
-              <span className="font-mono-meta text-[var(--text-primary)]">
-                {stats.posted}
-              </span>
-            </div>
-          </div>
+          <ul className="mt-4 space-y-4">
+            {stages.map(({ label, count, tone }) => (
+              <li key={label} className={tone}>
+                <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm text-[var(--text-secondary)]">
+                  <span>{label}</span>
+                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">{count}</span>
+                </div>
+                <div aria-hidden="true" className="h-1.5 rounded-full bg-[var(--tone-surface)]">
+                  <div
+                    className="studio-tone-dot h-full rounded-full"
+                    style={{ width: `${stats.total ? (count / stats.total) * 100 : 0}%` }}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
 
           <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
             <button

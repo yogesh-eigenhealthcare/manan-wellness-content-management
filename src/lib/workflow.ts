@@ -6,8 +6,7 @@ export interface StatusMeta {
   shortLabel: string;
   description: string;
   stage: "gate1" | "production" | "gate2" | "publishing";
-  dotClass: string;
-  badgeClass: string;
+  toneClass: "tone-cream" | "tone-sky" | "tone-lavender" | "tone-rose" | "tone-mint";
 }
 
 export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
@@ -17,8 +16,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "Idea pending",
     description: "Waiting for Marketing Manager to approve this reference idea.",
     stage: "gate1",
-    dotClass: "bg-amber-500",
-    badgeClass: "status-pill-amber",
+    toneClass: "tone-cream",
   },
   idea_rejected: {
     value: "idea_rejected",
@@ -26,8 +24,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "Parked",
     description: "Declined at idea review. Team can revise notes and re-submit.",
     stage: "gate1",
-    dotClass: "bg-rose-500",
-    badgeClass: "status-pill-rose",
+    toneClass: "tone-rose",
   },
   approved_for_production: {
     value: "approved_for_production",
@@ -35,8 +32,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "To recreate",
     description: "Manager approved the idea. Ready for script and production.",
     stage: "production",
-    dotClass: "bg-emerald-500",
-    badgeClass: "status-pill-emerald",
+    toneClass: "tone-sky",
   },
   in_production: {
     value: "in_production",
@@ -44,8 +40,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "Creating",
     description: "Team is shooting, animating, or editing the recreated post.",
     stage: "production",
-    dotClass: "bg-sky-500",
-    badgeClass: "status-pill-sky",
+    toneClass: "tone-sky",
   },
   draft_review: {
     value: "draft_review",
@@ -53,8 +48,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "Final review",
     description: "Draft submitted. Waiting for Manager approval before posting.",
     stage: "gate2",
-    dotClass: "bg-rose-400",
-    badgeClass: "status-pill-rose",
+    toneClass: "tone-lavender",
   },
   changes_requested: {
     value: "changes_requested",
@@ -62,8 +56,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "Rework",
     description: "Manager left suggestions on the draft. Submit a revised version.",
     stage: "gate2",
-    dotClass: "bg-orange-500",
-    badgeClass: "status-pill-orange",
+    toneClass: "tone-rose",
   },
   approved_to_post: {
     value: "approved_to_post",
@@ -71,8 +64,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "Ready to post",
     description: "Manager approved the final cut. Ready to publish.",
     stage: "publishing",
-    dotClass: "bg-emerald-600",
-    badgeClass: "status-pill-emerald",
+    toneClass: "tone-mint",
   },
   posted: {
     value: "posted",
@@ -80,8 +72,7 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     shortLabel: "Posted",
     description: "Published live on social media.",
     stage: "publishing",
-    dotClass: "bg-emerald-600",
-    badgeClass: "status-pill-emerald",
+    toneClass: "tone-mint",
   },
 };
 

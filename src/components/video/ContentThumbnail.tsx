@@ -12,7 +12,7 @@ interface ContentThumbnailProps {
   latestDraftUrl?: string | null;
   latestDraftKind?: string | null;
   title: string;
-  size?: "table" | "card";
+  size?: "table" | "card" | "compact";
 }
 
 export function ContentThumbnail({
@@ -33,10 +33,11 @@ export function ContentThumbnail({
     latestDraftUrl,
   });
 
-  const boxClass =
-    size === "table"
-      ? "h-[54px] w-24 shrink-0 rounded-xl"
-      : "aspect-video w-full rounded-xl";
+  const boxClass = {
+    compact: "h-8 w-12 shrink-0 rounded-md",
+    table: "h-[54px] w-24 shrink-0 rounded-xl",
+    card: "aspect-video w-full rounded-xl",
+  }[size];
 
   const showImage = Boolean(desc.imageUrl && !imgFailed);
 
@@ -59,17 +60,19 @@ export function ContentThumbnail({
         <>
           <img
             src={desc.imageUrl!}
-            alt={title}
+            alt={size === "compact" ? "" : title}
             loading="lazy"
             onError={() => setImgFailed(true)}
             className="h-full w-full object-cover"
           />
           <div className="pointer-events-none absolute inset-0 bg-black/10" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
-              <Play className="h-3 w-3 fill-white" />
-            </span>
-          </div>
+          {size !== "compact" && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
+                <Play className="h-3 w-3 fill-white" />
+              </span>
+            </div>
+          )}
         </>
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-[#f3f4f6] text-[#6b7280] dark:bg-[#22252b] dark:text-[#94a3b8]">
@@ -85,9 +88,11 @@ export function ContentThumbnail({
         </div>
       )}
 
-      <span className="font-mono-meta absolute bottom-1 right-1 rounded-md bg-[#111827]/80 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
-        {badgeText}
-      </span>
+      {size !== "compact" && (
+        <span className="font-mono-meta absolute bottom-1 right-1 rounded-md bg-[#111827]/80 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+          {badgeText}
+        </span>
+      )}
     </div>
   );
 }

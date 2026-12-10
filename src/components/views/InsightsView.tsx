@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
-import { CheckCircle2, Clock, Film, Sparkles } from "lucide-react";
+import { WorkflowMetricCards } from "@/components/ui/WorkflowMetricCards";
 import { isGate1Pending, isGate2Pending } from "@/lib/workflow";
 import { FORMAT_OPTIONS, type ContentItem } from "@/types/content";
 
@@ -22,6 +22,9 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
     const gate1ApprovalRate =
       gate1Reviewed > 0 ? Math.round((pastGate1 / gate1Reviewed) * 100) : 0;
 
+    const inProduction = items.filter(
+      (i) => i.status === "approved_for_production" || i.status === "in_production"
+    ).length;
     const draftsSubmitted = items.filter((i) => i.latestDraftVersion > 0).length;
     const gate2Pending = items.filter((i) => isGate2Pending(i.status)).length;
     const changesRequested = items.filter((i) => i.status === "changes_requested").length;
@@ -94,6 +97,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
       gate1Pending,
       pastGate1,
       gate1ApprovalRate,
+      inProduction,
       draftsSubmitted,
       gate2Pending,
       changesRequested,
@@ -123,76 +127,21 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
         </button>
       </div>
 
-      {/* 4 Compact Stat Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <Sparkles className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
-              Idea approval
-            </span>
-          </div>
-          <div className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {analytics.gate1ApprovalRate}%
-          </div>
-          <div className="mt-1 text-xs text-[var(--text-secondary)]">
-            Idea approval rate · {analytics.pastGate1} approved
-          </div>
-        </div>
-
-        <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <CheckCircle2 className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--positive)]">
-              {analytics.posted} live
-            </span>
-          </div>
-          <div className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {analytics.readyToPost + analytics.posted}
-          </div>
-          <div className="mt-1 text-xs text-[var(--text-secondary)]">
-            Publishing queue · {analytics.readyToPost} ready
-          </div>
-        </div>
-
-        <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <Clock className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--danger)]">
-              {analytics.gate2Pending} Final review
-            </span>
-          </div>
-          <div className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {analytics.gate1Pending + analytics.gate2Pending}
-          </div>
-          <div className="mt-1 text-xs text-[var(--text-secondary)]">
-            Pending approvals · {analytics.gate1Pending} Idea pending
-          </div>
-        </div>
-
-        <div className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--bg-raised)] text-[var(--icon-indigo)] shadow-xs">
-              <Film className="h-5 w-5" strokeWidth={1.75} />
-            </span>
-            <span className="font-mono-meta rounded-full bg-[var(--bg-raised)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)]">
-              {analytics.changesRequested} rework
-            </span>
-          </div>
-          <div className="tabular-nums mt-4 text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-            {analytics.draftsSubmitted}
-          </div>
-          <div className="mt-1 text-xs text-[var(--text-secondary)]">
-            Drafts submitted across cuts
-          </div>
-        </div>
-      </div>
+      <WorkflowMetricCards
+        counts={{
+          idea_pending: analytics.gate1Pending,
+          in_production: analytics.inProduction,
+          draft_review: analytics.gate2Pending,
+          changes_requested: analytics.changesRequested,
+          approved_to_post: analytics.readyToPost + analytics.posted,
+        }}
+        details={{
+          idea_pending: `${analytics.gate1ApprovalRate}% idea approval · ${analytics.pastGate1} approved`,
+          in_production: `${analytics.draftsSubmitted} items with submitted drafts`,
+          draft_review: `${analytics.gate1Pending + analytics.gate2Pending} pending across both reviews`,
+          approved_to_post: `${analytics.readyToPost} ready · ${analytics.posted} posted`,
+        }}
+      />
 
       {/* Asymmetric Split: 2/3 Main Topic Chart + 1/3 Team Workload List */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">

@@ -72,10 +72,10 @@ function parseAssignees(raw: string): string[] {
     .map((part) => part.trim().toLowerCase())
     .filter(Boolean)
     .map((part) => {
-      if (part === "pragati" || part.includes("pragati")) return "pragati mam";
+      if (part === "pragati" || part.includes("pragati")) return "pragati";
       if (part.includes("animation")) return "animation team";
       if (part.includes("avantika")) return "avantika";
-      return part;
+      return part.replace(/\bmam\b/gi, "").replace(/\s+/g, " ").trim();
     })
     .filter((val, idx, arr) => arr.indexOf(val) === idx);
 }

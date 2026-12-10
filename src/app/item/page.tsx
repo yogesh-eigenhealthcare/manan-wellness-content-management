@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { ContentDetailView } from "@/components/review/ContentDetailView";
 import { useContent } from "@/contexts/ContentContext";
+import { postingCalendarHref } from "@/lib/postingCalendar";
 
 const BACK_LABELS: Record<string, { label: string; href: string }> = {
   dashboard: { label: "Dashboard", href: "/dashboard" },
@@ -19,7 +20,12 @@ function ItemDetailInner() {
 
   const itemId = searchParams.get("id");
   const from = searchParams.get("from") || "content";
-  const backTarget = BACK_LABELS[from] ?? BACK_LABELS.content;
+  const backTarget = from === "calendar"
+    ? {
+        label: "Posting Calendar",
+        href: postingCalendarHref(searchParams.get("month"), searchParams.get("view")),
+      }
+    : BACK_LABELS[from] ?? BACK_LABELS.content;
 
   const item = content.items.find((i) => i.id === itemId) ?? null;
 
@@ -40,7 +46,7 @@ function ItemDetailInner() {
         <button
           type="button"
           onClick={() => router.push(backTarget.href)}
-          className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
+          className="rounded-lg hover:cursor-pointer bg-teal-600 px-4 py-2 text-xs font-semibold text-white hover:bg-teal-700"
         >
           Back to {backTarget.label}
         </button>

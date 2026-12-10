@@ -11,6 +11,7 @@ import {
   History,
   Link2,
   MessageSquare,
+  Pencil,
   Play,
   RotateCcw,
   Send,
@@ -162,6 +163,7 @@ export function ContentDetailView({
   const [scriptText, setScriptText] = useState(item.scriptText ?? "");
   const [hashtagsText, setHashtagsText] = useState((item.hashtags ?? []).join(" "));
   const [assignedTo, setAssignedTo] = useState<string[]>(item.assignedTo ?? []);
+  const [editingAssignees, setEditingAssignees] = useState(false);
   const [targetPostDate, setTargetPostDate] = useState(item.targetPostDate ?? "");
 
   const [busy, setBusy] = useState(false);
@@ -196,6 +198,7 @@ export function ContentDetailView({
     setScriptText(item.scriptText ?? "");
     setHashtagsText((item.hashtags ?? []).join(" "));
     setAssignedTo(item.assignedTo ?? []);
+    setEditingAssignees(false);
     setTargetPostDate(item.targetPostDate ?? "");
   }, [item]);
 
@@ -426,7 +429,7 @@ export function ContentDetailView({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:cursor-pointer"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
               <span>Back to {backLabel}</span>
@@ -441,9 +444,9 @@ export function ContentDetailView({
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-secondary)]">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium ${statusMeta.badgeClass}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium studio-tone ${statusMeta.toneClass}`}
               >
-                <span className={`inline-block h-1.5 w-1.5 rounded-full ${statusMeta.dotClass}`} />
+                <span aria-hidden="true" className="studio-tone-dot size-1.5 rounded-full" />
                 {statusMeta.label}
               </span>
               <span className="studio-raised rounded-full border px-2.5 py-0.5">
@@ -554,7 +557,7 @@ export function ContentDetailView({
             <RotateCcw className="h-4 w-4" strokeWidth={1.5} />
             <span>Changes requested</span>
             {item.status === "changes_requested" ? (
-              <span className="rounded-full bg-[var(--pastel-rose)] px-2 py-0.5 text-[11px] font-medium text-[#dc2626]">
+              <span className="rounded-full bg-[var(--pastel-rose)] px-2 py-0.5 text-[11px] font-medium text-[var(--danger)]">
                 Rework
               </span>
             ) : changesBadgeCount > 0 ? (
@@ -597,7 +600,7 @@ export function ContentDetailView({
                 style={{ borderLeftColor: "var(--warning)" }}
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
+                  <span aria-hidden="true" className="studio-tone-dot tone-cream size-2 rounded-full" />
                   <span>Idea pending · Manager approval</span>
                 </div>
                 {isManager ? (
@@ -799,28 +802,64 @@ export function ContentDetailView({
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
-                  Assigned team
-                </span>
-                <div className="flex flex-wrap gap-2">
-                  {TEAM_ASSIGNEE_OPTIONS.map((person) => {
-                    const active = assignedTo.includes(person);
-                    return (
-                      <button
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="text-xs text-[var(--text-muted)]">
+                    Assigned team
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingAssignees((prev) => !prev)}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
+                  >
+                    {editingAssignees ? (
+                      <>
+                        <Check className="h-3 w-3" />
+                        Done
+                      </>
+                    ) : (
+                      <>
+                        <Pencil className="h-3 w-3" />
+                        Edit
+                      </>
+                    )}
+                  </button>
+                </div>
+                {editingAssignees ? (
+                  <div className="flex flex-wrap gap-2">
+                    {TEAM_ASSIGNEE_OPTIONS.map((person) => {
+                      const active = assignedTo.includes(person);
+                      return (
+                        <button
+                          key={person}
+                          type="button"
+                          onClick={() => toggleAssignee(person)}
+                          className={`h-8 rounded-full border px-3 text-xs capitalize transition-colors ${
+                            active
+                              ? "border-[var(--accent-border)] bg-[var(--accent)] font-medium text-[var(--accent-ink)]"
+                              : "studio-surface text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                          }`}
+                        >
+                          {person}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : assignedTo.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {assignedTo.map((person) => (
+                      <span
                         key={person}
-                        type="button"
-                        onClick={() => toggleAssignee(person)}
-                        className={`h-8 rounded-full border px-3 text-xs capitalize transition-colors ${
-                          active
-                            ? "border-[var(--accent-border)] bg-[var(--accent)] font-medium text-[var(--accent-ink)]"
-                            : "studio-surface text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                        }`}
+                        className="inline-flex h-8 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent)] px-3 text-xs font-medium capitalize text-[var(--accent-ink)]"
                       >
                         {person}
-                      </button>
-                    );
-                  })}
-                </div>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Unassigned
+                  </p>
+                )}
               </div>
 
               <div>
@@ -969,7 +1008,7 @@ export function ContentDetailView({
                 style={{ borderLeftColor: "var(--accent-border)" }}
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                  <span className="inline-block h-2 w-2 rounded-full bg-rose-400" />
+                  <span aria-hidden="true" className="studio-tone-dot tone-lavender size-2 rounded-full" />
                   <span>Final review (v{item.latestDraftVersion})</span>
                 </div>
                 {isManager ? (
@@ -1674,7 +1713,7 @@ export function ContentDetailView({
                       key={c.id}
                       className={`rounded-xl border px-3.5 py-2.5 text-xs ${
                         c.actionType === "gate2_request_changes" || c.actionType === "gate1_reject"
-                          ? "border-[var(--accent-border)] bg-[var(--pastel-cream)]"
+                          ? "border-[var(--accent-border)] bg-[var(--accent-soft)]"
                           : "studio-raised"
                       }`}
                     >
