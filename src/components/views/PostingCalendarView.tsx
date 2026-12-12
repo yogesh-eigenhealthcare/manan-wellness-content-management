@@ -26,31 +26,15 @@ function CalendarItemCard({
   month,
   unscheduled = false,
   invalidDate = false,
-  compact = false,
 }: {
   item: ContentItem;
   month: string;
   unscheduled?: boolean;
   invalidDate?: boolean;
-  compact?: boolean;
 }) {
   const params = new URLSearchParams({ id: item.id, from: "calendar", month });
   if (unscheduled) params.set("view", "unscheduled");
   const status = STATUS_META[item.status];
-
-  if (compact) {
-    return (
-      <Link
-        href={`/item?${params}`}
-        title={item.title}
-        className={`flex h-6 min-w-0 items-center gap-1.5 rounded px-1.5 text-xs hover:bg-[var(--tone-surface)] focus-visible:-outline-offset-2 ${status.toneClass}`}
-      >
-        <span aria-hidden="true" className="studio-tone-dot size-2 rounded-full" />
-        <span className="truncate">{item.title}</span>
-        <span className="sr-only">, {status.shortLabel}</span>
-      </Link>
-    );
-  }
 
   return (
     <Link
@@ -90,56 +74,53 @@ function CalendarDayCell({
   date,
   today,
   items,
-  month,
   onOpen,
 }: {
   date: string;
   today: string;
   items: ContentItem[];
-  month: string;
   onOpen: () => void;
 }) {
   const label = formatCalendarDay(date);
   const hiddenCount = items.length - dayPreviewCount;
+  const postCount = `${items.length} ${items.length === 1 ? "post" : "posts"}`;
 
   return (
-    <div className="min-h-28 p-1.5">
+    <>
       <button
         type="button"
-        aria-label={`View posts for ${label}`}
+        aria-label={`View posts for ${label}, ${postCount}`}
         aria-haspopup="dialog"
+        aria-current={date === today ? "date" : undefined}
         onClick={onOpen}
-        className="mb-1 flex w-full items-center rounded-md px-1 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-      >
+        className="absolute inset-0 z-10 size-full cursor-pointer focus-visible:-outline-offset-2!"
+      />
+      <div aria-hidden="true" className="min-h-28 p-1.5">
         <time
           dateTime={date}
-          aria-current={date === today ? "date" : undefined}
-          className={`inline-flex size-6 items-center justify-center rounded-full ${
-            date === today ? "bg-[var(--accent)] text-[var(--accent-ink)]" : ""
+          className={`mb-1 ml-1 inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${
+            date === today
+              ? "bg-[var(--accent)] text-[var(--accent-ink)]"
+              : "text-[var(--text-secondary)]"
           }`}
         >
           {Number(date.slice(-2))}
         </time>
-      </button>
-      {items.length > 0 && (
-        <ul>
-          {items.slice(0, dayPreviewCount).map((item) => (
-            <li key={item.id}><CalendarItemCard item={item} month={month} compact /></li>
-          ))}
-        </ul>
-      )}
-      {hiddenCount > 0 && (
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-label={`View all ${items.length} posts for ${label}`}
-          onClick={onOpen}
-          className="mt-0.5 rounded px-1.5 py-1 text-xs font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-soft)]"
-        >
-          +{hiddenCount} more
-        </button>
-      )}
-    </div>
+        {items.length > 0 && (
+          <ul>
+            {items.slice(0, dayPreviewCount).map((item) => (
+              <li key={item.id} className={`flex h-6 min-w-0 items-center gap-1.5 px-1.5 text-xs ${STATUS_META[item.status].toneClass}`}>
+                <span className="studio-tone-dot size-2 rounded-full" />
+                <span className="truncate">{item.title}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {hiddenCount > 0 && (
+          <div className="mt-0.5 px-1.5 py-1 text-xs font-semibold text-[var(--accent-text)]">+{hiddenCount} more</div>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -190,8 +171,8 @@ function CalendarMonth({
                 {week.map((date, weekday) => (
                   <td
                     key={weekday}
-                    className={`border-b border-r border-[var(--border-subtle)] align-top last:border-r-0 ${
-                      date ? "" : "bg-[var(--bg-app)]"
+                    className={`relative border-b border-r border-[var(--border-subtle)] align-top last:border-r-0 ${
+                      date ? "hover:bg-[var(--bg-hover)]" : "bg-[var(--bg-app)]"
                     }`}
                   >
                     {date && (
@@ -199,7 +180,6 @@ function CalendarMonth({
                         date={date}
                         today={today}
                         items={byDate.get(date) ?? []}
-                        month={month}
                         onOpen={() => setSelectedDate(date)}
                       />
                     )}
