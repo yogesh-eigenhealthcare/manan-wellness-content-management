@@ -231,7 +231,6 @@ dialog:modal {
   border: 0;
   padding: 0;
   background: transparent;
-  max-width: 100vw;
   max-height: 100dvh;
 }
 

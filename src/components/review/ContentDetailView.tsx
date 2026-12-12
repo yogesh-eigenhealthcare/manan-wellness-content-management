@@ -849,7 +849,7 @@ export function ContentDetailView({
                     {assignedTo.map((person) => (
                       <span
                         key={person}
-                        className="inline-flex h-8 items-center rounded-full border border-[var(--accent-border)] bg-[var(--accent)] px-3 text-xs font-medium capitalize text-[var(--accent-ink)]"
+                        className="inline-flex h-8 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-3 text-xs font-medium capitalize text-[var(--text-secondary)]"
                       >
                         {person}
                       </span>
