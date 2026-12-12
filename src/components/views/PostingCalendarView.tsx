@@ -214,7 +214,10 @@ function CalendarMonth({
         onClose={() => setSelectedDate(null)}
         titleId="posting-calendar-day"
         title={selectedDate ? formatCalendarDay(selectedDate) : ""}
-        maxWidthClass="max-w-lg"
+        subtitle={selectedItems.length > 0
+          ? `${selectedItems.length} ${selectedItems.length === 1 ? "post" : "posts"}`
+          : undefined}
+        maxWidthClass="max-w-md"
       >
         {selectedItems.length > 0 ? (
           <CalendarDayList items={selectedItems} month={month} />
