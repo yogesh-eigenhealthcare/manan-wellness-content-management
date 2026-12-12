@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { ModalDialog } from "@/components/ui/ModalDialog";
 import {
   formatCalendarDay,
   formatCalendarMonth,
@@ -15,7 +16,7 @@ import { STATUS_META, WORKFLOW_ORDER } from "@/lib/workflow";
 import { FORMAT_OPTIONS, type ContentFormat, type ContentItem, type WorkflowStatus } from "@/types/content";
 
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const dayPreviewCount = 2;
+const dayPreviewCount = 4;
 const navigationButton =
   "studio-input inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-sm font-medium hover:bg-[var(--bg-hover)]";
 const formatLabels = Object.fromEntries(FORMAT_OPTIONS.map(({ value, label }) => [value, label]));
@@ -25,15 +26,31 @@ function CalendarItemCard({
   month,
   unscheduled = false,
   invalidDate = false,
+  compact = false,
 }: {
   item: ContentItem;
   month: string;
   unscheduled?: boolean;
   invalidDate?: boolean;
+  compact?: boolean;
 }) {
   const params = new URLSearchParams({ id: item.id, from: "calendar", month });
   if (unscheduled) params.set("view", "unscheduled");
   const status = STATUS_META[item.status];
+
+  if (compact) {
+    return (
+      <Link
+        href={`/item?${params}`}
+        title={item.title}
+        className={`flex h-6 min-w-0 items-center gap-1.5 rounded px-1.5 text-xs hover:bg-[var(--tone-surface)] focus-visible:-outline-offset-2 ${status.toneClass}`}
+      >
+        <span aria-hidden="true" className="studio-tone-dot size-2 rounded-full" />
+        <span className="truncate">{item.title}</span>
+        <span className="sr-only">, {status.shortLabel}</span>
+      </Link>
+    );
+  }
 
   return (
     <Link
@@ -59,6 +76,73 @@ function CalendarItemCard({
   );
 }
 
+function CalendarDayList({ items, month }: { items: ContentItem[]; month: string }) {
+  return (
+    <ul className="space-y-1.5">
+      {items.map((item) => (
+        <li key={item.id}><CalendarItemCard item={item} month={month} /></li>
+      ))}
+    </ul>
+  );
+}
+
+function CalendarDayCell({
+  date,
+  today,
+  items,
+  month,
+  onOpen,
+}: {
+  date: string;
+  today: string;
+  items: ContentItem[];
+  month: string;
+  onOpen: () => void;
+}) {
+  const label = formatCalendarDay(date);
+  const hiddenCount = items.length - dayPreviewCount;
+
+  return (
+    <div className="min-h-28 p-1.5">
+      <button
+        type="button"
+        aria-label={`View posts for ${label}`}
+        aria-haspopup="dialog"
+        onClick={onOpen}
+        className="mb-1 flex w-full items-center rounded-md px-1 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+      >
+        <time
+          dateTime={date}
+          aria-current={date === today ? "date" : undefined}
+          className={`inline-flex size-6 items-center justify-center rounded-full ${
+            date === today ? "bg-[var(--accent)] text-[var(--accent-ink)]" : ""
+          }`}
+        >
+          {Number(date.slice(-2))}
+        </time>
+      </button>
+      {items.length > 0 && (
+        <ul>
+          {items.slice(0, dayPreviewCount).map((item) => (
+            <li key={item.id}><CalendarItemCard item={item} month={month} compact /></li>
+          ))}
+        </ul>
+      )}
+      {hiddenCount > 0 && (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={`View all ${items.length} posts for ${label}`}
+          onClick={onOpen}
+          className="mt-0.5 rounded px-1.5 py-1 text-xs font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-soft)]"
+        >
+          +{hiddenCount} more
+        </button>
+      )}
+    </div>
+  );
+}
+
 function CalendarMonth({
   month,
   today,
@@ -70,10 +154,12 @@ function CalendarMonth({
   byDate: Map<string, ContentItem[]>;
   headingId: string;
 }) {
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const weeks = getCalendarWeeks(month);
   const datedItems = [...byDate.entries()]
     .filter(([date]) => date.startsWith(`${month}-`))
     .sort(([first], [second]) => first.localeCompare(second));
+  const selectedItems = selectedDate ? byDate.get(selectedDate) ?? [] : [];
 
   return (
     <>
@@ -101,56 +187,24 @@ function CalendarMonth({
           <tbody>
             {weeks.map((week, weekIndex) => (
               <tr key={weekIndex}>
-                {week.map((date, weekday) => {
-                  const items = date ? byDate.get(date) ?? [] : [];
-                  const hiddenCount = items.length - dayPreviewCount;
-
-                  return (
-                    <td
-                      key={weekday}
-                      className="border-b border-r border-[var(--border-subtle)] align-top last:border-r-0"
-                    >
-                      <div className={`min-h-28 p-2 ${date ? "" : "bg-[var(--bg-app)]"}`}>
-                        {date && (
-                          <>
-                            <time
-                              dateTime={date}
-                              aria-current={date === today ? "date" : undefined}
-                              className={`mb-2 inline-flex size-6 items-center justify-center rounded-full text-xs font-semibold ${
-                                date === today
-                                  ? "bg-[var(--accent)] text-[var(--accent-ink)]"
-                                  : "text-[var(--text-secondary)]"
-                              }`}
-                            >
-                              {Number(date.slice(-2))}
-                            </time>
-                            {items.length > 0 && (
-                              <ul className="space-y-1.5">
-                                {items.slice(0, dayPreviewCount).map((item) => (
-                                  <li key={item.id}><CalendarItemCard item={item} month={month} /></li>
-                                ))}
-                              </ul>
-                            )}
-                            {hiddenCount > 0 && (
-                              <details className="group mt-1.5">
-                                <summary className="cursor-pointer rounded px-1 py-1 text-xs font-semibold text-[var(--accent-text)]">
-                                  <span className="group-open:hidden">+{hiddenCount} more</span>
-                                  <span className="hidden group-open:inline">Show fewer</span>
-                                  <span className="sr-only"> for {formatCalendarDay(date)}</span>
-                                </summary>
-                                <ul className="mt-1.5 space-y-1.5">
-                                  {items.slice(dayPreviewCount).map((item) => (
-                                    <li key={item.id}><CalendarItemCard item={item} month={month} /></li>
-                                  ))}
-                                </ul>
-                              </details>
-                            )}
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  );
-                })}
+                {week.map((date, weekday) => (
+                  <td
+                    key={weekday}
+                    className={`border-b border-r border-[var(--border-subtle)] align-top last:border-r-0 ${
+                      date ? "" : "bg-[var(--bg-app)]"
+                    }`}
+                  >
+                    {date && (
+                      <CalendarDayCell
+                        date={date}
+                        today={today}
+                        items={byDate.get(date) ?? []}
+                        month={month}
+                        onOpen={() => setSelectedDate(date)}
+                      />
+                    )}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -160,18 +214,34 @@ function CalendarMonth({
         {datedItems.map(([date, items]) => (
           <section key={date} className="studio-surface rounded-xl border p-3">
             <h3 className="mb-2 text-sm font-semibold">
-              <time dateTime={date} aria-current={date === today ? "date" : undefined}>
-                {formatCalendarDay(date)}
-              </time>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                onClick={() => setSelectedDate(date)}
+                className="rounded text-left hover:text-[var(--accent-text)]"
+              >
+                <time dateTime={date} aria-current={date === today ? "date" : undefined}>
+                  {formatCalendarDay(date)}
+                </time>
+              </button>
             </h3>
-            <ul className="space-y-1.5">
-              {items.map((item) => (
-                <li key={item.id}><CalendarItemCard item={item} month={month} /></li>
-              ))}
-            </ul>
+            <CalendarDayList items={items} month={month} />
           </section>
         ))}
       </div>
+      <ModalDialog
+        open={selectedDate !== null}
+        onClose={() => setSelectedDate(null)}
+        titleId="posting-calendar-day"
+        title={selectedDate ? formatCalendarDay(selectedDate) : ""}
+        maxWidthClass="max-w-lg"
+      >
+        {selectedItems.length > 0 ? (
+          <CalendarDayList items={selectedItems} month={month} />
+        ) : (
+          <p className="text-sm text-[var(--text-muted)]">No posts to show for this date.</p>
+        )}
+      </ModalDialog>
     </>
   );
 }
@@ -290,7 +360,7 @@ export function PostingCalendarView({
         </p>
       )}
       {!loading && !showUnscheduled && (
-        <CalendarMonth month={month} today={today} byDate={byDate} headingId={headingId} />
+        <CalendarMonth key={month} month={month} today={today} byDate={byDate} headingId={headingId} />
       )}
       {!loading && showUnscheduled && (
         unscheduled.length > 0 ? (
