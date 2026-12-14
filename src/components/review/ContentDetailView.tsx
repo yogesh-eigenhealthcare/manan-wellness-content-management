@@ -947,28 +947,36 @@ export function ContentDetailView({
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
-                <div className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                  {item.updatedByName ? (
-                    <span>
-                      Last updated by{" "}
-                      <strong className="font-medium text-[var(--text-secondary)]">
-                        {item.updatedByName}
-                      </strong>
-                    </span>
-                  ) : (
-                    <span>
-                      Last updated · Created by{" "}
-                      <strong className="font-medium text-[var(--text-secondary)]">
-                        {item.createdByName || "Team member"}
-                      </strong>
-                    </span>
-                  )}
+              <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Created by{" "}
+                    <strong className="font-medium text-[var(--text-secondary)]">
+                      {item.createdByName || "Team member"}
+                    </strong>
+                  </span>
+                  <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
+                    {formatDateTime(item.createdAt)}
+                  </span>
                 </div>
-                <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
-                  {formatDateTime(item.updatedAt ?? item.createdAt)}
-                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                    {item.updatedByName ? (
+                      <span>
+                        Last updated by{" "}
+                        <strong className="font-medium text-[var(--text-secondary)]">
+                          {item.updatedByName}
+                        </strong>
+                      </span>
+                    ) : (
+                      <span>Not updated yet</span>
+                    )}
+                  </div>
+                  <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
+                    {formatDateTime(item.updatedAt ?? item.createdAt)}
+                  </span>
+                </div>
               </div>
             </form>
           </div>
