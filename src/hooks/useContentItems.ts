@@ -166,6 +166,8 @@ export function useContentItems() {
       createdByName: actorName,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     });
 
     return docRef.id;
@@ -177,6 +179,7 @@ export function useContentItems() {
     feedback: string,
     overrides?: { assignedTo?: string[]; effortLevel?: EffortLevel }
   ) => {
+    if (!user) throw new Error("Not authenticated");
     if (!isManager) {
       throw new Error("Only the Marketing Manager can approve or decline ideas.");
     }
@@ -186,6 +189,8 @@ export function useContentItems() {
       gate1ReviewedAt: serverTimestamp(),
       gate1Feedback: feedback.trim(),
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     };
     if (overrides?.assignedTo) {
       payload.assignedTo = normalizeAssignees(overrides.assignedTo);
@@ -206,9 +211,12 @@ export function useContentItems() {
   };
 
   const resubmitIdea = async (itemId: string, notes?: string) => {
+    if (!user) throw new Error("Not authenticated");
     await updateDoc(doc(db, "contentItems", itemId), {
       status: "idea_pending",
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     });
     if (notes?.trim()) {
       await addAuditComment(itemId, "comment", `Re-submitted idea: ${notes.trim()}`);
@@ -216,9 +224,12 @@ export function useContentItems() {
   };
 
   const startProduction = async (itemId: string) => {
+    if (!user) throw new Error("Not authenticated");
     await updateDoc(doc(db, "contentItems", itemId), {
       status: "in_production",
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     });
   };
 
@@ -245,6 +256,8 @@ export function useContentItems() {
       latestDraftName: null,
       latestDraftVersion: nextVersion,
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     });
 
     batch.set(draftRef, {
@@ -297,6 +310,8 @@ export function useContentItems() {
       latestDraftName: safeFileName,
       latestDraftVersion: nextVersion,
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     });
 
     batch.set(draftRef, {
@@ -334,6 +349,7 @@ export function useContentItems() {
     decision: "approved_to_post" | "changes_requested",
     feedback: string
   ) => {
+    if (!user) throw new Error("Not authenticated");
     if (!isManager) {
       throw new Error("Only the Marketing Manager can approve or request changes on drafts.");
     }
@@ -344,6 +360,8 @@ export function useContentItems() {
       gate2ReviewedAt: serverTimestamp(),
       gate2Feedback: cleanFeedback,
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     });
 
     await addAuditComment(
@@ -358,11 +376,14 @@ export function useContentItems() {
   };
 
   const markPosted = async (itemId: string, publishedUrl: string) => {
+    if (!user) throw new Error("Not authenticated");
     const cleanUrl = publishedUrl.trim();
     await updateDoc(doc(db, "contentItems", itemId), {
       status: "posted",
       publishedUrl: cleanUrl,
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     });
     await addAuditComment(itemId, "posted", `Published live: ${cleanUrl}`);
   };
@@ -390,12 +411,15 @@ export function useContentItems() {
       >
     >
   ) => {
+    if (!user) throw new Error("Not authenticated");
     const payload = {
       ...updates,
       ...(updates.assignedTo !== undefined
         ? { assignedTo: normalizeAssignees(updates.assignedTo) }
         : {}),
       updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
     };
     await updateDoc(doc(db, "contentItems", itemId), payload);
   };

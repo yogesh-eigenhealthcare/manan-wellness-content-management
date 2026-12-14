@@ -63,6 +63,8 @@ service cloud.firestore {
     //   - gate2Feedback: string | null (required key, 0..3000 chars if string)
     //   - createdByUid: string (required, immutable, 1..128 chars)
     //   - createdByName: string (required, 0..100 chars)
+    //   - updatedByUid: string | null (optional, 1..128 chars if string, == request.auth.uid when set)
+    //   - updatedByName: string | null (optional, 0..100 chars if string)
     //   - createdAt: timestamp (required, immutable)
     //   - updatedAt: timestamp (required)
     //
@@ -159,11 +161,16 @@ service cloud.firestore {
     }
 
     function isValidString(val, minLen, maxLen) {
-      return val is string && val.size() >= minLen && val.size() <= maxLen;
+      return val is string &&
+             (minLen == 0 || val.size() >= minLen) &&
+             val.size() <= maxLen;
     }
 
     function isNullableString(val, minLen, maxLen) {
-      return val == null || isValidString(val, minLen, maxLen);
+      return val == null ||
+             (val is string &&
+              (minLen == 0 || val.size() >= minLen) &&
+              val.size() <= maxLen);
     }
 
     function isNullableTimestamp(val) {
@@ -240,7 +247,7 @@ service cloud.firestore {
         'approved_to_post', 'posted'
       ];
       return hasRequiredFields(required) &&
-             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName', 'submittedDate', 'isPriority'])) &&
+             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName', 'submittedDate', 'isPriority', 'updatedByUid', 'updatedByName'])) &&
              data.serialNo is number && data.serialNo >= 0 &&
              data.format in ['reel', 'carousel', 'long_form'] &&
              isValidString(data.title, 1, 200) &&
@@ -274,8 +281,24 @@ service cloud.firestore {
              isNullableString(data.gate2Feedback, 0, 3000) &&
              isValidString(data.createdByUid, 1, 128) &&
              isValidString(data.createdByName, 0, 100) &&
+             (!('updatedByUid' in data) || isNullableString(data.updatedByUid, 1, 128)) &&
+             (!('updatedByName' in data) || isNullableString(data.updatedByName, 0, 100)) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp;
+    }
+
+    function hasValidUpdatedByUidOnCreate() {
+      return !('updatedByUid' in request.resource.data) ||
+             request.resource.data.updatedByUid == null ||
+             request.resource.data.updatedByUid == request.auth.uid;
+    }
+
+    function hasValidUpdatedByUidOnUpdate() {
+      return !('updatedByUid' in request.resource.data) ||
+             request.resource.data.updatedByUid == null ||
+             request.resource.data.updatedByUid == request.auth.uid ||
+             ('updatedByUid' in resource.data &&
+              request.resource.data.updatedByUid == resource.data.updatedByUid);
     }
 
     function isCleanInitialSubmission(data) {
@@ -448,10 +471,12 @@ service cloud.firestore {
       allow create: if isAuthenticated() &&
                        isValidContentItem(request.resource.data) &&
                        request.resource.data.createdByUid == request.auth.uid &&
+                       hasValidUpdatedByUidOnCreate() &&
                        (isManager() || isCleanInitialSubmission(request.resource.data));
       allow update: if isAuthenticated() &&
                        isValidContentItem(request.resource.data) &&
                        areImmutableFieldsUnchanged(['createdByUid', 'createdAt']) &&
+                       hasValidUpdatedByUidOnUpdate() &&
                        (isManager() || isAllowedMemberContentUpdate());
       allow delete: if isManager();
 
