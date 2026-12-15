@@ -8,6 +8,7 @@ import { db } from "@/lib/firebase";
 import { formatDateTime } from "@/lib/date";
 import { formatCompactNumber } from "@/lib/social/insights";
 import {
+  connectYouTubeByChannel,
   disconnectSocial,
   fetchSocialSetupStatus,
   startSocialConnect,
@@ -29,6 +30,8 @@ export function ConnectedAccountsSection() {
   const [setup, setSetup] = useState<SocialSetupStatus | null>(null);
   const [busy, setBusy] = useState<SocialPlatform | null>(null);
   const [msg, setMsg] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [channelInput, setChannelInput] = useState("");
+  const [editingChannel, setEditingChannel] = useState(false);
 
   useEffect(() => {
     if (!user) return;
@@ -108,7 +111,32 @@ export function ConnectedAccountsSection() {
         {SOCIAL_PLATFORMS.map((platform) => {
           const account = accounts.find((a) => a.platform === platform);
           const platformSetup = setup?.platforms.find((p) => p.platform === platform);
-          const missing = platformSetup?.missing ?? [];
+          const oauthMissing = platformSetup?.missing ?? [];
+          const channelIdReady = platform === "youtube" && Boolean(setup?.youtubeApiKey);
+          const missing =
+            platform === "youtube" && oauthMissing.length > 0 && !channelIdReady
+              ? ["YOUTUBE_API_KEY (for channel ID)", ...oauthMissing.map((m) => `${m} (for sign-in)`)]
+              : channelIdReady
+                ? []
+                : oauthMissing;
+          const showChannelForm =
+            isManager && channelIdReady && (!account || editingChannel);
+          const submitChannel = (e: React.FormEvent) => {
+            e.preventDefault();
+            if (!channelInput.trim()) return;
+            run(
+              "youtube",
+              async () => {
+                const res = await connectYouTubeByChannel(channelInput.trim());
+                setChannelInput("");
+                setEditingChannel(false);
+                if (res.result?.status === "error") {
+                  throw new Error(`${res.name} added, but the first sync failed: ${res.result.message}`);
+                }
+              },
+              "YouTube channel added. The first sync has finished."
+            );
+          };
           return (
             <li key={platform} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -138,7 +166,11 @@ export function ConnectedAccountsSection() {
                           color: account.lastSyncStatus === "error" ? "var(--danger)" : "var(--positive)",
                         }}
                       >
-                        {account.lastSyncStatus === "error" ? "Sync error" : "Connected"}
+                        {account.lastSyncStatus === "error"
+                          ? "Sync error"
+                          : account.connectionMode === "channelId"
+                            ? "Public stats"
+                            : "Connected"}
                       </span>
                     ) : null}
                   </div>
@@ -197,15 +229,27 @@ export function ConnectedAccountsSection() {
                         />
                         Sync
                       </button>
-                      <button
-                        type="button"
-                        disabled={busy !== null}
-                        onClick={() => run(platform, () => startSocialConnect(platform))}
-                        className="studio-btn-secondary inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium disabled:opacity-50"
-                      >
-                        <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        Reconnect
-                      </button>
+                      {account.connectionMode === "channelId" ? (
+                        <button
+                          type="button"
+                          disabled={busy !== null || !channelIdReady}
+                          onClick={() => setEditingChannel((v) => !v)}
+                          className="studio-btn-secondary inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium disabled:opacity-50"
+                        >
+                          <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          Change channel
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() => run(platform, () => startSocialConnect(platform))}
+                          className="studio-btn-secondary inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium disabled:opacity-50"
+                        >
+                          <Link2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                          Reconnect
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={busy !== null}
@@ -228,11 +272,11 @@ export function ConnectedAccountsSection() {
                         Disconnect
                       </button>
                     </>
-                  ) : (
+                  ) : platform === "youtube" && channelIdReady && oauthMissing.length > 0 ? null : (
                     <button
                       type="button"
-                      disabled={busy !== null || missing.length > 0}
-                      title={missing.length > 0 ? `Missing: ${missing.join(", ")}` : undefined}
+                      disabled={busy !== null || oauthMissing.length > 0}
+                      title={oauthMissing.length > 0 ? `Missing: ${oauthMissing.join(", ")}` : undefined}
                       onClick={() => run(platform, () => startSocialConnect(platform))}
                       className="studio-btn-accent inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium disabled:opacity-50"
                     >
@@ -241,6 +285,33 @@ export function ConnectedAccountsSection() {
                     </button>
                   )}
                 </div>
+              ) : null}
+
+              {showChannelForm ? (
+                <form onSubmit={submitChannel} className="flex w-full flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    required
+                    spellCheck={false}
+                    value={channelInput}
+                    onChange={(e) => setChannelInput(e.target.value)}
+                    placeholder="Channel ID (UC...), @handle or channel link"
+                    aria-label="YouTube channel ID"
+                    className="studio-input h-9 min-w-0 flex-1 rounded-xl border px-3 text-sm"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busy !== null || !channelInput.trim()}
+                    className="studio-btn-accent inline-flex h-9 items-center rounded-full px-4 text-xs font-medium disabled:opacity-50"
+                  >
+                    {busy === "youtube" ? "Adding..." : account ? "Save channel" : "Add channel"}
+                  </button>
+                  <p className="w-full text-[11px] text-[var(--text-muted)]">
+                    Reads public numbers only (subscribers, total views, each video&apos;s views, likes
+                    and comments). Daily views are worked out from one day to the next. Watch time
+                    needs the sign-in Connect instead.
+                  </p>
+                </form>
               ) : null}
             </li>
           );

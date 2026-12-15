@@ -16,6 +16,8 @@ export interface AccountInfo {
   profileUrl: string | null;
   avatarUrl: string | null;
   followers: number | null;
+  /** Lifetime total views, when the platform exposes it publicly. */
+  lifetimeViews?: number | null;
 }
 
 export type DailyRow = Omit<SocialDaily, "followers">;

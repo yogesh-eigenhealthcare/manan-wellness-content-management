@@ -85,3 +85,48 @@ describe("facebookAdapter.fetchDaily", () => {
     expect(rows[0]).toMatchObject({ date: "2026-12-13", views: 70, engagements: 9 });
   });
 });
+
+describe("YouTube channel ID mode", () => {
+  it("parses channel IDs, handles and links", async () => {
+    const { parseYouTubeChannelInput } = await import("./youtube");
+    expect(parseYouTubeChannelInput("UCabcdefghijklmnopqrstuv")).toEqual({ id: "UCabcdefghijklmnopqrstuv" });
+    expect(parseYouTubeChannelInput(" @MananWellness ")).toEqual({ handle: "@MananWellness" });
+    expect(parseYouTubeChannelInput("https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv/videos")).toEqual({
+      id: "UCabcdefghijklmnopqrstuv",
+    });
+    expect(parseYouTubeChannelInput("youtube.com/@manan.wellness")).toEqual({ handle: "@manan.wellness" });
+    expect(parseYouTubeChannelInput("https://example.com/@x")).toBeNull();
+    expect(parseYouTubeChannelInput("not a channel")).toBeNull();
+  });
+
+  it("reads public stats with the API key and skips daily analytics", async () => {
+    vi.stubEnv("YOUTUBE_API_KEY", "test-key");
+    const urls: string[] = [];
+    mockFetch((url) => {
+      urls.push(url);
+      return {
+        items: [
+          {
+            id: "UCabcdefghijklmnopqrstuv",
+            snippet: { title: "Manan Wellness", customUrl: "@mananwellness" },
+            statistics: { subscriberCount: "1200", viewCount: "50000" },
+          },
+        ],
+      };
+    });
+    const t: StoredTokens = {
+      accessToken: "",
+      refreshToken: null,
+      expiresAt: null,
+      extra: { mode: "channelId", channelId: "UCabcdefghijklmnopqrstuv" },
+    };
+    expect(await youtubeAdapter.refreshIfNeeded(t)).toBeNull();
+    expect(await youtubeAdapter.fetchDaily(t, { startDate: "2026-12-01", endDate: "2026-12-14" })).toEqual([]);
+    const account = await youtubeAdapter.fetchAccount(t);
+    expect(account).toMatchObject({ name: "Manan Wellness", followers: 1200, lifetimeViews: 50000 });
+    expect(urls[0]).toContain("id=UCabcdefghijklmnopqrstuv");
+    expect(urls[0]).toContain("key=test-key");
+    expect(urls[0]).not.toContain("mine=true");
+    vi.unstubAllEnvs();
+  });
+});

@@ -32,6 +32,14 @@ export function disconnectSocial(platform: SocialPlatform) {
   return authedFetch<{ ok: true }>(`/api/social/accounts/${platform}`, { method: "DELETE" });
 }
 
+/** Connects YouTube by public channel ID / @handle / link (no channel sign-in). */
+export function connectYouTubeByChannel(channel: string) {
+  return authedFetch<{ ok: true; name: string; result?: SyncResult }>("/api/social/youtube-channel", {
+    method: "POST",
+    body: JSON.stringify({ channel }),
+  });
+}
+
 export interface SyncResult {
   platform: SocialPlatform;
   status: "ok" | "error" | "skipped";
@@ -47,6 +55,8 @@ export function syncSocialNow(platform?: SocialPlatform) {
 
 export interface SocialSetupStatus {
   common: string[];
+  /** True when YOUTUBE_API_KEY is set, so YouTube can be added by channel ID. */
+  youtubeApiKey: boolean;
   platforms: { platform: SocialPlatform; missing: string[]; redirectUri: string }[];
 }
 
