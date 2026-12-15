@@ -515,6 +515,25 @@ service cloud.firestore {
       allow delete: if isManager();
     }
 
+    // Social media insights: written only by the server (Firebase Admin SDK)
+    // during OAuth connect and the daily sync. Team members can read.
+    // socialTokens and socialOAuthStates are server-only and fall through to
+    // the catch-all deny below.
+    match /socialAccounts/{platform} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /socialDaily/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /socialPosts/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
     // Explicit catch-all deny
     match /{document=**} {
       allow read, write: if false;

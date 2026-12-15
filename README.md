@@ -103,3 +103,42 @@ current tab when Firebase's OAuth helper is served from the same origin.
    for the **Production** environment in Vercel and redeploy. The Next.js rewrites
    proxy Firebase's OAuth helper paths. Local development can keep
    `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=manan-content-management.firebaseapp.com`.
+
+---
+
+## Social Media Insights (YouTube, Instagram, Facebook, LinkedIn)
+
+`/social-insights` shows followers, views, engagement and top posts pulled from each connected platform. It is separate from `/insights`, which covers the studio pipeline.
+
+**How it works:** a manager connects each account once from **Settings → Connected social accounts**. The server (Next.js route handlers on Vercel) stores the OAuth tokens encrypted in `socialTokens`, which clients can never read. A daily Vercel Cron job (`vercel.json`, 01:30 UTC) calls `/api/social/sync`, which writes `socialAccounts`, `socialDaily/{platform}_{date}` and `socialPosts/{platform}_{postId}`. The page reads those snapshots live. Posts are linked to studio items by matching the item's published link (set with "Mark posted").
+
+### 1. Server environment variables (Vercel → Settings → Environment Variables)
+
+See `.env.local.example` for the full list. Required for every platform:
+
+- `FIREBASE_SERVICE_ACCOUNT_KEY`: service account JSON (raw or base64) for `manan-content-management`.
+- `SOCIAL_TOKEN_ENCRYPTION_KEY`: a long random string, for example from `openssl rand -base64 48`. If you change it, every account has to be reconnected.
+- `CRON_SECRET`: any random string. Vercel Cron sends it automatically.
+
+Then deploy Firestore rules: `npx -y firebase-tools@latest deploy --only firestore:rules`.
+
+### 2. Platform apps
+
+Settings shows the exact redirect URI for each platform. It has the form `https://<your-domain>/api/social/callback/<platform>`.
+
+| Platform | Where | What to enable | Env vars |
+| --- | --- | --- | --- |
+| YouTube | Google Cloud console for `manan-content-management` | YouTube Data API v3 and YouTube Analytics API. OAuth consent screen with scopes `youtube.readonly` and `yt-analytics.readonly`. A Web OAuth client with the redirect URI. | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` |
+| Instagram | Meta for Developers app → "Instagram API with Instagram login" | `instagram_business_basic`, `instagram_business_manage_insights`, and the redirect URI. The account must be a Business or Creator account. | `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` (the Instagram app id and secret, not the Meta app's) |
+| Facebook | Same or another Meta app → Facebook Login for Business | `pages_show_list`, `pages_read_engagement`, `read_insights`, and the redirect URI as a valid OAuth redirect | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, optional `FACEBOOK_PAGE_ID` |
+| LinkedIn | LinkedIn Developer Portal | Apply for the **Community Management API**. This needs a registered company, a business email, and verification by a Page super admin. Scopes `r_organization_social` and `rw_organization_admin`. Add the redirect URI. | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, optional `LINKEDIN_ORGANIZATION_ID` |
+
+While a Meta app is in development mode, only people with a role on the app can connect. Because we read our own accounts, Standard Access is enough and no App Review is needed.
+
+### 3. Connect and check
+
+1. Open **Settings → Connected social accounts** as a manager and click **Connect** for each platform. The first sync runs right away and backfills 28 days.
+2. Open **Social Media Insights**. Managers can click **Refresh now** at any time.
+3. Locally, set the same variables in `.env.local`, use `http://localhost:3000/api/social/callback/<platform>` as an extra redirect URI, and trigger a sync with `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/social/sync`.
+
+**Platform limits to know:** Instagram keeps account metrics for about 90 days, and some need 100 or more followers. Meta has replaced most "reach" and "impressions" metrics with "views". YouTube Analytics data arrives 2 to 3 days late. Each sync re-reads the last 7 days so late numbers fill in.
