@@ -2,7 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminDb } from "@/lib/server/firebaseAdmin";
 import { ADAPTERS, appOrigin, redirectUriFor } from "@/lib/server/social";
-import { consumeOAuthState, saveTokens } from "@/lib/server/social/store";
+import { consumeOAuthState, purgePlatformData, saveTokens } from "@/lib/server/social/store";
 import { syncPlatform } from "@/lib/server/social/sync";
 import { isSocialPlatform } from "@/types/social";
 
@@ -40,12 +40,21 @@ export async function GET(
     });
     await saveTokens(platform, tokens);
     const account = await adapter.fetchAccount(tokens);
+    // A different account, or a switch from channel-ID mode: start history fresh.
+    const previous = (await adminDb().collection("socialAccounts").doc(platform).get()).data();
+    if (
+      previous &&
+      (previous.accountId !== account.accountId || previous.connectionMode === "channelId")
+    ) {
+      await purgePlatformData(platform);
+    }
     await adminDb()
       .collection("socialAccounts")
       .doc(platform)
       .set({
         platform,
         ...account,
+        connectionMode: "oauth",
         connectedByUid: who.uid,
         connectedByName: who.name,
         connectedAt: FieldValue.serverTimestamp(),

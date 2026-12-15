@@ -326,7 +326,17 @@ export function SocialInsightsView({
           kpi={s.engagementRate}
           hint={s.engagementRate.current !== null ? "engagements ÷ views" : undefined}
         />
-        {singleTab && tab === "youtube" ? (
+        {singleTab &&
+        tab === "youtube" &&
+        accounts.find((a) => a.platform === "youtube")?.connectionMode === "channelId" ? (
+          <KpiCard
+            label="Total channel views"
+            value={formatCompactNumber(
+              accounts.find((a) => a.platform === "youtube")?.lifetimeViews ?? null
+            )}
+            hint="all time"
+          />
+        ) : singleTab && tab === "youtube" ? (
           <KpiCard
             label="Watch time"
             value={s.watchMinutes === null ? "–" : formatCompactNumber(Math.round(s.watchMinutes / 60))}
@@ -348,6 +358,13 @@ export function SocialInsightsView({
             {singleTab ? SOCIAL_PLATFORM_LABELS[tab] : "One line per connected platform"}
           </p>
           <SocialTrendChart series={s.viewsSeries} platforms={activePlatforms} label="Views per day by platform" />
+          {activePlatforms.includes("youtube") &&
+          accounts.find((a) => a.platform === "youtube")?.connectionMode === "channelId" ? (
+            <p className="mt-3 text-[11px] text-[var(--text-muted)]">
+              YouTube is connected by channel ID, so its daily views are the change in total views
+              from one day&apos;s sync to the next. They start the day after the channel was added.
+            </p>
+          ) : null}
         </section>
 
         <section className="studio-surface rounded-2xl border border-[var(--border-strong)] p-5 shadow-xs">

@@ -36,6 +36,10 @@ export interface SocialAccount {
   lastSyncAt: unknown | null;
   lastSyncStatus: "ok" | "error" | "pending";
   lastError: string | null;
+  /** "oauth" = signed-in analytics; "channelId" = public stats via API key. */
+  connectionMode?: "oauth" | "channelId";
+  /** Lifetime total views (YouTube), from the latest sync. */
+  lifetimeViews?: number | null;
 }
 
 /**
@@ -60,6 +64,14 @@ export interface SocialDailyMetrics {
 export interface SocialDaily extends SocialDailyMetrics {
   platform: SocialPlatform;
   date: string;
+  /**
+   * Public-stats mode only: lifetime view and subscriber totals at the first
+   * sync of this date, used to work out the previous day's change.
+   */
+  lifetimeViews?: number | null;
+  snapshotSubscribers?: number | null;
+  /** True when views/newFollowers were derived from snapshots, not reported. */
+  derived?: boolean;
 }
 
 /** socialPosts/{platform}_{postId} */

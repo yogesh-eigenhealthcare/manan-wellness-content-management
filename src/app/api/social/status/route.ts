@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
     );
     return NextResponse.json({
       common,
+      youtubeApiKey: Boolean(process.env.YOUTUBE_API_KEY?.trim()),
       platforms: SOCIAL_PLATFORMS.map((p) => ({
         platform: p,
         missing: missingEnv(ADAPTERS[p]),
