@@ -21,6 +21,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { ItemSocialStats } from "@/components/social/ItemSocialStats";
 import { DraftPreviewCard } from "@/components/video/DraftPreviewCard";
 import { VideoPlayerCard } from "@/components/video/VideoPlayerCard";
 import { WorkflowProgressBar } from "@/components/review/WorkflowProgressBar";
@@ -1157,6 +1158,10 @@ export function ContentDetailView({
                   <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </a>
               </div>
+            ) : null}
+
+            {item.status === "posted" && item.publishedUrl ? (
+              <ItemSocialStats itemId={item.id} />
             ) : null}
 
             {/* Current Submitted Draft Card (shown after upload / submission) */}
