@@ -11,7 +11,10 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     await requireManager(req);
-    const common = ["FIREBASE_SERVICE_ACCOUNT_KEY", "SOCIAL_TOKEN_ENCRYPTION_KEY", "CRON_SECRET"].filter(
+    // Reaching this point means Firebase Admin already authenticated (requireManager
+    // read Firestore), either via FIREBASE_SERVICE_ACCOUNT_KEY or
+    // GOOGLE_APPLICATION_CREDENTIALS, so only the social-specific secrets are checked.
+    const common = ["SOCIAL_TOKEN_ENCRYPTION_KEY", "CRON_SECRET"].filter(
       (n) => !process.env[n]?.trim()
     );
     return NextResponse.json({
