@@ -4,6 +4,28 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 
 ---
 
+## [2026-12-15] - Social Media Insights
+
+### 📊 Social Media Insights page (`/social-insights`)
+
+- Added a new **Social Media Insights** page and sidebar entry, separate from the existing pipeline **Insights** page.
+- Platform tabs (All, YouTube, Instagram, Facebook, LinkedIn), range picker (7, 30 or 90 days, 12 months), KPI cards with period-over-period change, views-per-day and follower trend charts, per-platform comparison, top posts table, and performance by studio topic and format.
+- Posted studio items now show their live **Post performance** on the item page when the published link matches a synced post.
+
+### 🔌 Connected accounts and daily sync
+
+- **Settings → Connected social accounts**: managers can connect, reconnect, sync and disconnect YouTube, Instagram, Facebook Pages and LinkedIn Pages through OAuth.
+- New server routes: `/api/social/connect/[platform]`, `/api/social/callback/[platform]`, `/api/social/sync` (Vercel Cron daily plus manager refresh), `/api/social/accounts/[platform]` (disconnect) and `/api/social/status`.
+- Platform adapters in `src/lib/server/social/` map each API into one shared daily and post shape. Tokens are encrypted with AES-256-GCM in the server-only `socialTokens` collection.
+- `firebase-admin` moved to runtime dependencies. Added `vercel.json` with the cron schedule.
+
+### 🔒 Firestore rules and tests
+
+- `socialAccounts`, `socialDaily` and `socialPosts` are read-only for signed-in users. `socialTokens` and `socialOAuthStates` are denied to all clients.
+- Added rules tests and unit tests for post-link matching, insight aggregation and token encryption.
+
+---
+
 ## [2026-12-07] - Light Blue Theme, Top-Right Profile Avatar, Priority Reviews, Submission Dates, Sorting & Animated Board Grid
 
 ### 🎨 Theme Palette, Dark Mode Variant & Card Contrast

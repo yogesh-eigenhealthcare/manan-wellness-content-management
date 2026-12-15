@@ -6,7 +6,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, setDoc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
+import { deleteDoc, doc, getDoc, setDoc, updateDoc, serverTimestamp, writeBatch } from "firebase/firestore";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 
 let testEnv: RulesTestEnvironment;
@@ -282,5 +282,38 @@ describe("firestore.rules two-gate approval security", () => {
         updatedAt: serverTimestamp(),
       })
     );
+  });
+  it("lets team members read social insights but keeps tokens and writes server-only", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "socialAccounts", "instagram"), { platform: "instagram", name: "Manan" });
+      await setDoc(doc(db, "socialDaily", "instagram_2026-12-14"), { platform: "instagram", date: "2026-12-14", views: 10 });
+      await setDoc(doc(db, "socialPosts", "instagram_1"), { platform: "instagram", postId: "1" });
+      await setDoc(doc(db, "socialTokens", "instagram"), { payload: "v1:secret" });
+      await setDoc(doc(db, "socialOAuthStates", "state-abc"), { platform: "instagram" });
+    });
+
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const memberDb = testEnv
+      .authenticatedContext("member-1", { email: "member@manan.com" })
+      .firestore();
+    const managerDb = testEnv
+      .authenticatedContext("manager-1", { email: "manager@manan.com" })
+      .firestore();
+
+    await assertFails(getDoc(doc(anonDb, "socialAccounts", "instagram")));
+    await assertSucceeds(getDoc(doc(memberDb, "socialAccounts", "instagram")));
+    await assertSucceeds(getDoc(doc(memberDb, "socialDaily", "instagram_2026-12-14")));
+    await assertSucceeds(getDoc(doc(memberDb, "socialPosts", "instagram_1")));
+
+    for (const db of [memberDb, managerDb]) {
+      await assertFails(getDoc(doc(db, "socialTokens", "instagram")));
+      await assertFails(getDoc(doc(db, "socialOAuthStates", "state-abc")));
+      await assertFails(setDoc(doc(db, "socialTokens", "youtube"), { payload: "x" }));
+      await assertFails(setDoc(doc(db, "socialAccounts", "youtube"), { platform: "youtube" }));
+      await assertFails(updateDoc(doc(db, "socialDaily", "instagram_2026-12-14"), { views: 999 }));
+      await assertFails(setDoc(doc(db, "socialPosts", "instagram_2"), { platform: "instagram" }));
+      await assertFails(deleteDoc(doc(db, "socialAccounts", "instagram")));
+    }
   });
 });

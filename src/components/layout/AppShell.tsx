@@ -13,6 +13,7 @@ import {
   Menu,
   Search,
   Settings,
+  Share2,
   X,
 } from "lucide-react";
 import { LoginScreen } from "@/components/auth/LoginScreen";
@@ -117,6 +118,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: "Insights",
       icon: <BarChart3 className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
       match: (p) => p.startsWith("/insights"),
+    },
+    {
+      href: "/social-insights",
+      label: "Social Media Insights",
+      icon: <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
+      match: (p) => p.startsWith("/social-insights"),
     },
   ];
 
