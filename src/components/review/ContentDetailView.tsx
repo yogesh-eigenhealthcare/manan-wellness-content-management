@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
+  Clock,
   Copy,
   ExternalLink,
   FileText,
@@ -31,7 +32,7 @@ import {
   type PreparedDraftFile,
 } from "@/lib/fileUpload";
 import { STATUS_META } from "@/lib/workflow";
-import { formatSubmittedDate } from "@/lib/date";
+import { formatDateTime, formatSubmittedDate } from "@/lib/date";
 import {
   FORMAT_OPTIONS,
   TEAM_ASSIGNEE_OPTIONS,
@@ -429,7 +430,7 @@ export function ContentDetailView({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] hover:cursor-pointer hover:underline"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
               <span>Back to {backLabel}</span>
@@ -944,6 +945,38 @@ export function ContentDetailView({
                   onChange={(e) => setCallToAction(e.target.value)}
                   className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
                 />
+              </div>
+
+              <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    Created by{" "}
+                    <strong className="font-medium text-[var(--text-secondary)]">
+                      {item.createdByName || "Team member"}
+                    </strong>
+                  </span>
+                  <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
+                    {formatDateTime(item.createdAt)}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="inline-flex items-center gap-1.5">
+                    <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+                    {item.updatedByName ? (
+                      <span>
+                        Last updated by{" "}
+                        <strong className="font-medium text-[var(--text-secondary)]">
+                          {item.updatedByName}
+                        </strong>
+                      </span>
+                    ) : (
+                      <span>Not updated yet</span>
+                    )}
+                  </div>
+                  <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
+                    {formatDateTime(item.updatedAt ?? item.createdAt)}
+                  </span>
+                </div>
               </div>
             </form>
           </div>

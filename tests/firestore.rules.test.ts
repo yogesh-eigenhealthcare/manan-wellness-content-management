@@ -242,6 +242,8 @@ describe("firestore.rules two-gate approval security", () => {
       latestDraftKind: "pdf",
       latestDraftName: "storyboard-v2.pdf",
       latestDraftVersion: 2,
+      updatedByUid: "member-1",
+      updatedByName: "Animation Team",
       updatedAt: serverTimestamp(),
     });
     reuploadBatch.set(doc(memberDb, "contentItems", "long-1", "drafts", "draft-2"), {
@@ -257,5 +259,28 @@ describe("firestore.rules two-gate approval security", () => {
       submittedAt: serverTimestamp(),
     });
     await assertSucceeds(reuploadBatch.commit());
+
+    // 9. Member edits Reference details with all optional fields populated + updatedBy tracking
+    await assertSucceeds(
+      setDoc(doc(memberDb, "contentItems", "full-1"), {
+        ...baseContentItem("member-1"),
+        submittedDate: "2026-12-14",
+        isPriority: true,
+        targetPostDate: "2026-12-20",
+        gate1ReviewedBy: null,
+        updatedByUid: "member-1",
+        updatedByName: "Animation Team",
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(memberDb, "contentItems", "full-1"), {
+        title: "Updated Full Title",
+        referenceNotes: "Updated reference notes",
+        callToAction: "DM us today",
+        updatedByUid: "member-1",
+        updatedByName: "Animation Team",
+        updatedAt: serverTimestamp(),
+      })
+    );
   });
 });

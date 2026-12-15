@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSubmittedDate, sortContentItems } from "./date";
+import { formatDateTime, formatSubmittedDate, sortContentItems } from "./date";
 import type { ContentItem } from "@/types/content";
 
 function makeItem(
@@ -78,5 +78,32 @@ describe("date helpers and sorting", () => {
       "Alpha",
       "Charlie",
     ]);
+  });
+
+  it("formats timestamps and Firestore-like seconds cleanly", () => {
+    const dt = new Date(2026, 11, 14, 19, 27);
+    const formatted = formatDateTime(dt);
+    expect(formatted).toContain("14 Dec 2026");
+    expect(formatted).toContain("7:27 PM");
+
+    const fromSeconds = formatDateTime({ seconds: Math.floor(dt.getTime() / 1000) });
+    expect(fromSeconds).toContain("14 Dec 2026");
+
+    class FakeTimestamp {
+      private ms: number;
+      constructor(ms: number) {
+        this.ms = ms;
+      }
+      toMillis() {
+        return this.ms;
+      }
+      toDate() {
+        return new Date(this.toMillis());
+      }
+    }
+    const fromTimestamp = formatDateTime(new FakeTimestamp(dt.getTime()));
+    expect(fromTimestamp).toContain("14 Dec 2026");
+
+    expect(formatDateTime(null)).toBe("—");
   });
 });

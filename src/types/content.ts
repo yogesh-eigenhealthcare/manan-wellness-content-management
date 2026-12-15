@@ -78,6 +78,8 @@ export interface ContentItem {
   createdByName: string;
   createdAt: unknown;
   updatedAt: unknown;
+  updatedByUid?: string | null;
+  updatedByName?: string | null;
 }
 
 export interface DraftSubmission {

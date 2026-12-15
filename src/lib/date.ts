@@ -26,12 +26,14 @@ export function getTodayDateString(): string {
 function parseTimestampToDate(ts: unknown): Date | null {
   if (!ts) return null;
   if (ts instanceof Date) return Number.isNaN(ts.getTime()) ? null : ts;
-  if (typeof ts === "object" && ts !== null && "toDate" in ts) {
-    const fn = (ts as { toDate?: () => Date }).toDate;
-    if (typeof fn === "function") {
-      const d = fn();
-      return Number.isNaN(d.getTime()) ? null : d;
-    }
+  if (
+    typeof ts === "object" &&
+    ts !== null &&
+    "toDate" in ts &&
+    typeof (ts as { toDate?: unknown }).toDate === "function"
+  ) {
+    const d = (ts as { toDate: () => Date }).toDate();
+    return Number.isNaN(d.getTime()) ? null : d;
   }
   if (typeof ts === "object" && ts !== null && "seconds" in ts) {
     const secs = Number((ts as { seconds?: unknown }).seconds);
@@ -64,6 +66,22 @@ export function formatSubmittedDate(
     month: "short",
     year: "numeric",
   });
+}
+
+export function formatDateTime(ts: unknown): string {
+  const date = parseTimestampToDate(ts);
+  if (!date) return "—";
+  const datePart = date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const timePart = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+  return `${datePart}, ${timePart}`;
 }
 
 export function sortContentItems<T extends ContentItem>(
