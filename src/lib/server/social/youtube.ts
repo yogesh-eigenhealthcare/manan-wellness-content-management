@@ -17,22 +17,87 @@ interface ChannelsResponse {
   items?: {
     id: string;
     snippet?: { title?: string; customUrl?: string; thumbnails?: { default?: { url?: string } } };
-    statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean };
+    statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean; viewCount?: string };
     contentDetails?: { relatedPlaylists?: { uploads?: string } };
   }[];
+}
+
+const API = "https://www.googleapis.com/youtube/v3";
+
+/** Channel-ID mode: public stats read with YOUTUBE_API_KEY, no sign-in to the channel. */
+export function isChannelIdMode(tokens: StoredTokens): boolean {
+  return tokens.extra.mode === "channelId";
+}
+
+/** GET a YouTube Data API URL with either the API key or the OAuth token. */
+function ytGet<T>(tokens: StoredTokens, url: string): Promise<T> {
+  if (isChannelIdMode(tokens)) {
+    const sep = url.includes("?") ? "&" : "?";
+    return requestJson<T>("YouTube", `${url}${sep}key=${encodeURIComponent(env("YOUTUBE_API_KEY"))}`);
+  }
+  return requestJson<T>("YouTube", url, {
+    headers: { Authorization: `Bearer ${tokens.accessToken}` },
+  });
 }
 
 const auth = (t: StoredTokens) => ({ headers: { Authorization: `Bearer ${t.accessToken}` } });
 
 async function myChannel(tokens: StoredTokens) {
-  const data = await requestJson<ChannelsResponse>(
-    "YouTube",
-    "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics,contentDetails&mine=true",
-    auth(tokens)
+  const query = isChannelIdMode(tokens)
+    ? `id=${encodeURIComponent(tokens.extra.channelId ?? "")}`
+    : "mine=true";
+  const data = await ytGet<ChannelsResponse>(
+    tokens,
+    `${API}/channels?part=snippet,statistics,contentDetails&${query}`
   );
   const channel = data.items?.[0];
-  if (!channel) throw new Error("No YouTube channel found for this Google account.");
+  if (!channel) {
+    throw new Error(
+      isChannelIdMode(tokens)
+        ? "YouTube channel not found. Check the channel ID in Settings."
+        : "No YouTube channel found for this Google account."
+    );
+  }
   return channel;
+}
+
+/**
+ * Accepts a channel ID (UC...), an @handle, or a channel URL and returns the
+ * lookup to use with channels.list.
+ */
+export function parseYouTubeChannelInput(raw: string): { id: string } | { handle: string } | null {
+  const input = raw.trim();
+  if (!input) return null;
+  if (/^UC[A-Za-z0-9_-]{22}$/.test(input)) return { id: input };
+  if (/^@[A-Za-z0-9._-]{3,100}$/.test(input)) return { handle: input };
+  try {
+    const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+    const host = url.hostname.toLowerCase().replace(/^(www\.|m\.)/, "");
+    if (host !== "youtube.com") return null;
+    const channel = url.pathname.match(/^\/channel\/(UC[A-Za-z0-9_-]{22})/);
+    if (channel) return { id: channel[1] };
+    const handle = url.pathname.match(/^\/(@[A-Za-z0-9._-]{3,100})/);
+    if (handle) return { handle: handle[1] };
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** Looks up a public channel with the API key and returns its canonical ID. */
+export async function resolveYouTubeChannelId(raw: string): Promise<string> {
+  const parsed = parseYouTubeChannelInput(raw);
+  if (!parsed) {
+    throw new Error("Enter a channel ID (starts with UC), an @handle, or a youtube.com channel link.");
+  }
+  const query = "id" in parsed ? `id=${parsed.id}` : `forHandle=${encodeURIComponent(parsed.handle)}`;
+  const data = await requestJson<ChannelsResponse>(
+    "YouTube",
+    `${API}/channels?part=id&${query}&key=${encodeURIComponent(env("YOUTUBE_API_KEY"))}`
+  );
+  const id = data.items?.[0]?.id;
+  if (!id) throw new Error("No public YouTube channel matches that ID or handle.");
+  return id;
 }
 
 export const youtubeAdapter: PlatformAdapter = {
@@ -73,6 +138,7 @@ export const youtubeAdapter: PlatformAdapter = {
   },
 
   async refreshIfNeeded(tokens) {
+    if (isChannelIdMode(tokens)) return null;
     if (tokens.expiresAt && tokens.expiresAt - Date.now() > 120_000) return null;
     if (!tokens.refreshToken) {
       throw new Error("YouTube access expired and no refresh token is stored. Reconnect YouTube.");
@@ -106,10 +172,14 @@ export const youtubeAdapter: PlatformAdapter = {
         : `https://www.youtube.com/channel/${c.id}`,
       avatarUrl: c.snippet?.thumbnails?.default?.url ?? null,
       followers: c.statistics?.hiddenSubscriberCount ? null : toNumber(c.statistics?.subscriberCount),
+      lifetimeViews: toNumber(c.statistics?.viewCount),
     };
   },
 
   async fetchDaily(tokens, { startDate, endDate }) {
+    // Daily analytics need the channel owner's sign-in. In channel-ID mode the
+    // sync derives daily views from lifetime totals instead.
+    if (isChannelIdMode(tokens)) return [];
     const metrics = [
       "views",
       "estimatedMinutesWatched",
@@ -156,19 +226,18 @@ export const youtubeAdapter: PlatformAdapter = {
     const c = await myChannel(tokens);
     const uploads = c.contentDetails?.relatedPlaylists?.uploads;
     if (!uploads) return [];
-    const list = await requestJson<{ items?: { contentDetails?: { videoId?: string } }[] }>(
-      "YouTube",
-      `https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=${Math.min(
+    const list = await ytGet<{ items?: { contentDetails?: { videoId?: string } }[] }>(
+      tokens,
+      `${API}/playlistItems?part=contentDetails&maxResults=${Math.min(
         limit,
         50
-      )}&playlistId=${encodeURIComponent(uploads)}`,
-      auth(tokens)
+      )}&playlistId=${encodeURIComponent(uploads)}`
     );
     const ids = (list.items ?? [])
       .map((i) => i.contentDetails?.videoId)
       .filter((v): v is string => Boolean(v));
     if (ids.length === 0) return [];
-    const videos = await requestJson<{
+    const videos = await ytGet<{
       items?: {
         id: string;
         snippet?: {
@@ -178,11 +247,7 @@ export const youtubeAdapter: PlatformAdapter = {
         };
         statistics?: { viewCount?: string; likeCount?: string; commentCount?: string };
       }[];
-    }>(
-      "YouTube",
-      `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${ids.join(",")}`,
-      auth(tokens)
-    );
+    }>(tokens, `${API}/videos?part=snippet,statistics&id=${ids.join(",")}`);
     return (videos.items ?? []).map((v): PostRow => {
       const likes = toNumber(v.statistics?.likeCount);
       const comments = toNumber(v.statistics?.commentCount);

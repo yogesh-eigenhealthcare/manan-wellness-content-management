@@ -19,6 +19,11 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 - Platform adapters in `src/lib/server/social/` map each API into one shared daily and post shape. Tokens are encrypted with AES-256-GCM in the server-only `socialTokens` collection.
 - `firebase-admin` moved to runtime dependencies. Added `vercel.json` with the cron schedule.
 
+### ▶️ YouTube by channel ID (no channel sign-in)
+
+- Managers can add YouTube by channel ID, @handle or channel link (`/api/social/youtube-channel`) using a server `YOUTUBE_API_KEY`, for organisations that can't grant OAuth access to the channel.
+- Reads public channel and video stats. Daily views and subscriber change come from day-over-day lifetime snapshots (`lifetimeViews`, `snapshotSubscribers`, `derived` on `socialDaily`).
+
 ### 🔒 Firestore rules and tests
 
 - `socialAccounts`, `socialDaily` and `socialPosts` are read-only for signed-in users. `socialTokens` and `socialOAuthStates` are denied to all clients.

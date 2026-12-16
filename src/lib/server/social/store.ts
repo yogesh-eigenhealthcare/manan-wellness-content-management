@@ -66,3 +66,23 @@ export async function consumeOAuthState(
   }
   return { uid: String(data.uid), name: String(data.name) };
 }
+
+/**
+ * Deletes a platform's stored daily snapshots and posts. Used when the
+ * connected account changes, so numbers from a previous account (for example
+ * a different YouTube channel signed in by mistake) don't mix with the new one.
+ */
+export async function purgePlatformData(platform: SocialPlatform): Promise<number> {
+  const db = adminDb();
+  let deleted = 0;
+  for (const name of ["socialDaily", "socialPosts"]) {
+    const snap = await db.collection(name).where("platform", "==", platform).get();
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const batch = db.batch();
+      for (const d of snap.docs.slice(i, i + 400)) batch.delete(d.ref);
+      await batch.commit();
+    }
+    deleted += snap.size;
+  }
+  return deleted;
+}

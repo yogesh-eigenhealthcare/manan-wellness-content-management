@@ -1,6 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { shiftDate } from "@/lib/social/insights";
 import { buildPublishedUrlIndex, matchContentItem } from "@/lib/social/postMatching";
+import { deriveFromSnapshots } from "@/lib/social/snapshots";
 import { SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABELS, type SocialPlatform } from "@/types/social";
 import { adminDb } from "../firebaseAdmin";
 import { ADAPTERS } from "./index";
@@ -72,11 +73,59 @@ export async function syncPlatform(
       );
     }
     // Follower totals are only known "as of now", so record today's snapshot.
-    batch.set(
-      db.collection("socialDaily").doc(`${platform}_${endDate}`),
-      { platform, date: endDate, followers: account.followers, updatedAt: FieldValue.serverTimestamp() },
-      { merge: true }
-    );
+    const todayRef = db.collection("socialDaily").doc(`${platform}_${endDate}`);
+    const todayPayload: Record<string, unknown> = {
+      platform,
+      date: endDate,
+      followers: account.followers,
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    // Public-stats mode (no daily analytics, only lifetime totals): keep the
+    // first snapshot of each day and derive yesterday's views and subscriber
+    // change from the difference between yesterday's and today's snapshots.
+    const lifetimeViews = account.lifetimeViews ?? null;
+    if (daily.length === 0 && lifetimeViews !== null) {
+      const todayData = (await todayRef.get()).data();
+      const hasSnapshot = typeof todayData?.lifetimeViews === "number";
+      const current = hasSnapshot
+        ? {
+            lifetimeViews: todayData!.lifetimeViews as number,
+            snapshotSubscribers: (todayData!.snapshotSubscribers as number | null) ?? null,
+          }
+        : { lifetimeViews, snapshotSubscribers: account.followers };
+      if (!hasSnapshot) {
+        todayPayload.lifetimeViews = current.lifetimeViews;
+        todayPayload.snapshotSubscribers = current.snapshotSubscribers;
+      }
+      const yesterday = shiftDate(endDate, -1);
+      const yRef = db.collection("socialDaily").doc(`${platform}_${yesterday}`);
+      const yData = (await yRef.get()).data();
+      const derived = deriveFromSnapshots(
+        yData && typeof yData.lifetimeViews === "number"
+          ? {
+              lifetimeViews: yData.lifetimeViews as number,
+              snapshotSubscribers: (yData.snapshotSubscribers as number | null) ?? null,
+            }
+          : null,
+        current
+      );
+      if (derived && (yData?.views == null || yData?.derived === true)) {
+        batch.set(
+          yRef,
+          {
+            platform,
+            date: yesterday,
+            views: derived.views,
+            newFollowers: derived.newFollowers,
+            derived: true,
+            updatedAt: FieldValue.serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
+    }
+    batch.set(todayRef, todayPayload, { merge: true });
     for (const post of posts) {
       const safeId = post.postId.replace(/[^A-Za-z0-9_:-]/g, "_");
       batch.set(
@@ -98,6 +147,7 @@ export async function syncPlatform(
         profileUrl: account.profileUrl,
         avatarUrl: account.avatarUrl,
         followers: account.followers,
+        lifetimeViews: account.lifetimeViews ?? null,
         lastSyncAt: FieldValue.serverTimestamp(),
         lastSyncStatus: "ok",
         lastError: null,

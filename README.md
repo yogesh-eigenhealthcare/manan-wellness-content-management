@@ -133,6 +133,8 @@ Settings shows the exact redirect URI for each platform. It has the form `https:
 | Facebook | Same or another Meta app → Facebook Login for Business | `pages_show_list`, `pages_read_engagement`, `read_insights`, and the redirect URI as a valid OAuth redirect | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, optional `FACEBOOK_PAGE_ID` |
 | LinkedIn | LinkedIn Developer Portal | Apply for the **Community Management API**. This needs a registered company, a business email, and verification by a Page super admin. Scopes `r_organization_social` and `rw_organization_admin`. Add the redirect URI. | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, optional `LINKEDIN_ORGANIZATION_ID` |
 
+**YouTube without signing in to the channel (channel ID mode):** if company policy doesn't allow OAuth access to the channel, create an **API key** instead. In Google Cloud, go to APIs & Services → Credentials → Create credentials → API key, and restrict it to "YouTube Data API v3". Set `YOUTUBE_API_KEY`. In Settings, a manager then pastes the channel ID (`UC...`), @handle or channel link and clicks **Add channel**. This mode reads public numbers only: subscribers (YouTube rounds them), total views, and each video's views, likes and comments. Daily views and subscriber change are worked out from one day's sync to the next, so they start the day after the channel is added. Watch time is not available in this mode. No OAuth consent screen, scopes or verification are needed.
+
 While a Meta app is in development mode, only people with a role on the app can connect. Because we read our own accounts, Standard Access is enough and no App Review is needed.
 
 ### 3. Connect and check
