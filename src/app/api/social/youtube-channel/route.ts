@@ -38,17 +38,14 @@ export async function POST(req: NextRequest) {
     // channel, or an earlier sign-in connection (only sign-in writes watch time).
     const db = adminDb();
     const previous = (await db.collection("socialAccounts").doc("youtube").get()).data();
-    const oauthLeftovers = await db
-      .collection("socialDaily")
-      .where("platform", "==", "youtube")
-      .where("watchMinutes", "!=", null)
-      .limit(1)
-      .get();
+    // Single-field query (no composite index needed); filter in memory.
+    const youtubeDaily = await db.collection("socialDaily").where("platform", "==", "youtube").get();
+    const oauthLeftovers = youtubeDaily.docs.some((d) => typeof d.data().watchMinutes === "number");
     if (
       !previous ||
       previous.connectionMode !== "channelId" ||
       previous.accountId !== channelId ||
-      !oauthLeftovers.empty
+      oauthLeftovers
     ) {
       await purgePlatformData("youtube");
     }
