@@ -3,6 +3,10 @@
     {
       "path": "/api/social/sync",
       "schedule": "30 1 * * *"
+    },
+    {
+      "path": "/api/analytics/sync",
+      "schedule": "0 2 * * *"
     }
   ]
 }

@@ -534,6 +534,28 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Website & app analytics (GA4, Clarity, Play Console): written only by
+    // the server sync. Team members can read.
+    match /analyticsSources/{source} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /analyticsDaily/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /analyticsBreakdowns/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /playReviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
     // Explicit catch-all deny
     match /{document=**} {
       allow read, write: if false;

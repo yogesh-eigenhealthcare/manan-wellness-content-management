@@ -316,4 +316,34 @@ describe("firestore.rules two-gate approval security", () => {
       await assertFails(deleteDoc(doc(db, "socialAccounts", "instagram")));
     }
   });
+  it("lets team members read website & app analytics but keeps writes server-only", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "analyticsSources", "website"), { source: "website", lastSyncStatus: "ok" });
+      await setDoc(doc(db, "analyticsDaily", "website_2026-12-14"), { source: "website", date: "2026-12-14", activeUsers: 5 });
+      await setDoc(doc(db, "analyticsBreakdowns", "website_30"), { source: "website", rangeDays: 30 });
+      await setDoc(doc(db, "playReviews", "r1"), { reviewId: "r1", rating: 5 });
+    });
+
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const memberDb = testEnv
+      .authenticatedContext("member-1", { email: "member@manan.com" })
+      .firestore();
+    const managerDb = testEnv
+      .authenticatedContext("manager-1", { email: "manager@manan.com" })
+      .firestore();
+
+    await assertFails(getDoc(doc(anonDb, "analyticsDaily", "website_2026-12-14")));
+    await assertSucceeds(getDoc(doc(memberDb, "analyticsSources", "website")));
+    await assertSucceeds(getDoc(doc(memberDb, "analyticsDaily", "website_2026-12-14")));
+    await assertSucceeds(getDoc(doc(memberDb, "analyticsBreakdowns", "website_30")));
+    await assertSucceeds(getDoc(doc(memberDb, "playReviews", "r1")));
+
+    for (const db of [memberDb, managerDb]) {
+      await assertFails(setDoc(doc(db, "analyticsSources", "app"), { source: "app" }));
+      await assertFails(updateDoc(doc(db, "analyticsDaily", "website_2026-12-14"), { activeUsers: 999 }));
+      await assertFails(setDoc(doc(db, "analyticsBreakdowns", "website_7"), { source: "website" }));
+      await assertFails(deleteDoc(doc(db, "playReviews", "r1")));
+    }
+  });
 });

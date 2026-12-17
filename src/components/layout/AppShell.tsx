@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Columns3,
   Film,
+  Globe,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -124,6 +125,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: "Social Media Insights",
       icon: <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
       match: (p) => p.startsWith("/social-insights"),
+    },
+    {
+      href: "/web-analytics",
+      label: "Website & App Analytics",
+      icon: <Globe className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
+      match: (p) => p.startsWith("/web-analytics"),
     },
   ];
 
