@@ -3,7 +3,7 @@
 import { auth } from "@/lib/firebase";
 import type { SocialPlatform } from "@/types/social";
 
-async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in required.");
   const token = await user.getIdToken();

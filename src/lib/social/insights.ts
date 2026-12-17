@@ -28,7 +28,7 @@ export function dateRange(endDate: string, days: number): string[] {
   return out;
 }
 
-function sumNullable(values: (number | null | undefined)[]): number | null {
+export function sumNullable(values: (number | null | undefined)[]): number | null {
   let seen = false;
   let total = 0;
   for (const v of values) {
@@ -59,7 +59,7 @@ export interface KpiValue {
   changePct: number | null;
 }
 
-function kpi(current: number | null, previous: number | null): KpiValue {
+export function kpi(current: number | null, previous: number | null): KpiValue {
   const changePct =
     current !== null && previous !== null && previous > 0
       ? Math.round(((current - previous) / previous) * 1000) / 10

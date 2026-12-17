@@ -9,3 +9,5 @@ firestore-debug.log
 ui-debug.log
 .firebase/
 scripts/service-account*.json
+public/past_analytics/
+

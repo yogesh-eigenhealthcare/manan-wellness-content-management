@@ -4,7 +4,7 @@ import { getFirestore } from "firebase-admin/firestore";
 
 const DEFAULT_PROJECT_ID = "manan-content-management";
 
-function parseServiceAccount(raw: string): Record<string, string> {
+export function parseServiceAccount(raw: string): Record<string, string> {
   const text = raw.trim().startsWith("{")
     ? raw
     : Buffer.from(raw.trim(), "base64").toString("utf8");

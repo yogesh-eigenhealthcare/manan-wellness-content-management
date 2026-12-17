@@ -2,14 +2,14 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowDownRight, ArrowUpRight, ExternalLink, Link2, RefreshCw } from "lucide-react";
+import { ExternalLink, Link2, RefreshCw } from "lucide-react";
 import { SocialTrendChart } from "@/components/social/SocialTrendChart";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { formatDateTime } from "@/lib/date";
 import {
   SOCIAL_RANGE_OPTIONS,
   formatCompactNumber,
   summarizeSocial,
-  type KpiValue,
   type SocialRangeDays,
 } from "@/lib/social/insights";
 import { syncSocialNow } from "@/lib/social/api";
@@ -38,48 +38,6 @@ interface SocialInsightsViewProps {
   onRangeChange: (days: SocialRangeDays) => void;
   /** Last full day included (YYYY-MM-DD). */
   endDate: string;
-}
-
-function KpiCard({
-  label,
-  value,
-  kpi,
-  suffix,
-  hint,
-}: {
-  label: string;
-  value: string;
-  kpi?: KpiValue;
-  suffix?: string;
-  hint?: string;
-}) {
-  const change = kpi?.changePct ?? null;
-  const up = change !== null && change >= 0;
-  return (
-    <div className="studio-surface flex flex-col rounded-2xl border border-[var(--border-strong)] p-4 shadow-xs">
-      <span className="text-xs font-medium text-[var(--text-muted)]">{label}</span>
-      <span className="mt-2 text-2xl font-semibold tabular-nums tracking-tight text-[var(--text-primary)]">
-        {value}
-        {suffix && value !== "–" ? <span className="text-base font-medium">{suffix}</span> : null}
-      </span>
-      <span className="mt-1.5 flex min-h-5 items-center gap-1 text-xs">
-        {change !== null ? (
-          <span
-            className="inline-flex items-center gap-0.5 font-medium"
-            style={{ color: up ? "var(--positive)" : "var(--danger)" }}
-          >
-            {up ? (
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2} />
-            ) : (
-              <ArrowDownRight className="h-3.5 w-3.5" strokeWidth={2} />
-            )}
-            {Math.abs(change)}%
-          </span>
-        ) : null}
-        <span className="text-[var(--text-muted)]">{hint ?? (change !== null ? "vs previous period" : "")}</span>
-      </span>
-    </div>
-  );
 }
 
 export function SocialInsightsView({

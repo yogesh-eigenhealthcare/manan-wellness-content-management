@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Check, Copy, Hash, Monitor, Moon, Sun, Trash2, UserPlus } from "lucide-react";
+import { AnalyticsSourcesSection } from "@/components/analytics/AnalyticsSourcesSection";
 import { ConnectedAccountsSection } from "@/components/social/ConnectedAccountsSection";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
@@ -277,6 +278,9 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
 
       {/* Connected social accounts (Social Media Insights) */}
       <ConnectedAccountsSection />
+
+      {/* Website & app analytics sources */}
+      <AnalyticsSourcesSection />
 
       {/* Hashtag Bank */}
       <section className="studio-surface space-y-3 rounded-2xl border p-5">
