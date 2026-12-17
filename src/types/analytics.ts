@@ -10,7 +10,7 @@ export const ANALYTICS_SOURCES: AnalyticsSource[] = ["website", "app", "playstor
 
 export const ANALYTICS_SOURCE_LABELS: Record<AnalyticsSource, string> = {
   website: "mananwellness.com",
-  app: "Manan app (web + Android)",
+  app: "Manan Wellness (web app)",
   playstore: "Play Store",
 };
 

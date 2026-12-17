@@ -116,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
     {
       href: "/insights",
-      label: "Insights",
+      label: "Pipeline Insights",
       icon: <BarChart3 className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
       match: (p) => p.startsWith("/insights"),
     },
