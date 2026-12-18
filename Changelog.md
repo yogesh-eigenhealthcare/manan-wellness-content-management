@@ -4,6 +4,46 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 
 ---
 
+## [2026-12-17] - Website & App Analytics
+
+### 🌐 Website & App Analytics page (`/web-analytics`)
+
+- Added a **Website & App Analytics** page and sidebar entry, directly below **Social Media Insights**. Renamed the pipeline **Insights** nav item to **Pipeline Insights**.
+- Three tabs with a 7, 30 or 90 day range picker, period-over-period change and a manager **Refresh now** button:
+  - **mananwellness.com** (GA4 `G-EYJWSJ1GBT`, Clarity `yuh1lyn7g8`): users, new users, sessions, page views, engagement rate, average engagement time, daily trend, top pages, traffic channels, countries, devices and top events.
+  - **Manan Wellness (web app)** (GA4 `G-Z0ZDT0JX5M`, shared with the Android app; Clarity `yuh04t5jms`): the same metrics plus a daily users split by platform (Web, Android, iOS).
+  - **Play Store** (`com.mananwellness.com`): installed audience, installs, uninstalls, rating, store listing visitors and conversion, store traffic sources, crash and ANR rates, and latest reviews with reply status.
+- Microsoft Clarity behaviour panel on both web tabs: sessions, scroll depth, active time per session, and share of sessions with rage clicks, dead clicks, quick backs and script errors.
+
+### 🔌 Data sources and daily sync
+
+- New server routes: `/api/analytics/sync` (Vercel Cron daily at 02:00 UTC plus manager refresh, optional `{ source }`) and `/api/analytics/status` (manager-only setup status and service account email).
+- Adapters in `src/lib/server/analytics/`:
+  - `ga4.ts`: Google Analytics Data API. Daily totals, per-platform split, top lists and exact current vs previous range totals, because unique users can't be summed across days.
+  - `clarity.ts`: Clarity Data Export API (last 24 hours, rate-limited to one call per source every 2 hours). Daily snapshots are kept so trends build up over time.
+  - `playStore.ts`: Play Console bulk reports from Cloud Storage (installs, ratings, store performance by traffic source), Play Developer Reporting API (crash and ANR rates) and Android Publisher API (reviews, kept because the API only returns 7 days).
+  - `csv.ts`: decoder and parser for UTF-16LE Play report CSVs.
+- Authentication uses a Google service account (`ANALYTICS_SERVICE_ACCOUNT_KEY`, falling back to `FIREBASE_SERVICE_ACCOUNT_KEY` or Application Default Credentials). Added `google-auth-library` as a direct dependency.
+- First sync loads 180 days of history. Later syncs re-read 10 days (GA4) or 40 days (Play) to pick up late revisions. Partial failures are stored as warnings without blocking the other parts.
+- New environment variables in `.env.local.example`: `GA4_WEBSITE_PROPERTY_ID`, `GA4_APP_PROPERTY_ID`, `CLARITY_WEBSITE_API_TOKEN`, `CLARITY_APP_API_TOKEN`, `PLAY_PACKAGE_NAME`, `PLAY_REPORTS_BUCKET`.
+
+### ⚙️ Settings
+
+- **Settings → Website & app analytics**: per-source sync status, last error and warnings, missing server settings, setup instructions, a copyable service account email to grant access to, and **Sync now**.
+
+### ♻️ Shared components
+
+- Extracted a generic `TrendChart` (`src/components/charts/`). `SocialTrendChart` is now a thin wrapper around it.
+- Moved `KpiCard` to `src/components/ui/KpiCard.tsx` with an `invert` option for metrics where lower is better. A 0% change now shows in a neutral colour.
+
+### 🔒 Firestore rules and tests
+
+- `analyticsSources`, `analyticsDaily`, `analyticsBreakdowns` and `playReviews` are read-only for signed-in users and written only by the server.
+- Added rules tests and unit tests for GA4, Clarity, Play CSV, vitals and review parsing, and analytics summaries.
+- Ignored `public/past_analytics/` so manual Play Console exports aren't committed or publicly served.
+
+---
+
 ## [2026-12-15] - Social Media Insights
 
 ### 📊 Social Media Insights page (`/social-insights`)
