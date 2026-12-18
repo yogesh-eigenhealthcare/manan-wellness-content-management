@@ -1,5 +1,5 @@
 /**
- * Website & app analytics: Google Analytics 4 (both sites), Microsoft Clarity
+ * Web & app analytics: Google Analytics 4 (both sites), Microsoft Clarity
  * (both sites) and Google Play Console (Android app). All documents are
  * written by the server sync and readable by every signed-in team member.
  */
@@ -10,7 +10,7 @@ export const ANALYTICS_SOURCES: AnalyticsSource[] = ["website", "app", "playstor
 
 export const ANALYTICS_SOURCE_LABELS: Record<AnalyticsSource, string> = {
   website: "mananwellness.com",
-  app: "Manan app (web + Android)",
+  app: "Manan Wellness (web app)",
   playstore: "Play Store",
 };
 

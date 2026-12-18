@@ -8,6 +8,7 @@ const SCOPES = [
   "https://www.googleapis.com/auth/androidpublisher",
   "https://www.googleapis.com/auth/playdeveloperreporting",
   "https://www.googleapis.com/auth/devstorage.read_only",
+  "https://www.googleapis.com/auth/webmasters.readonly",
 ];
 
 let cachedAuth: GoogleAuth | null = null;

@@ -83,7 +83,7 @@ export function DashboardView({
     const gate1 = items.filter((i) => isGate1Pending(i.status)).length;
     const inProd = items.filter(
       (i) =>
-        i.status === "approved_for_production" || i.status === "in_production"
+        i.status === "approved_for_production" || i.status === "in_production",
     ).length;
 
     const rework = items.filter((i) => i.status === "changes_requested").length;
@@ -103,7 +103,7 @@ export function DashboardView({
     return items.filter(
       (i) =>
         Boolean(i.isPriority) &&
-        (isGate1Pending(i.status) || isGate2Pending(i.status))
+        (isGate1Pending(i.status) || isGate2Pending(i.status)),
     );
   }, [items]);
 
@@ -126,23 +126,47 @@ export function DashboardView({
 
   const handlePrevTip = () => {
     setCarouselIndex((i) =>
-      i === 0 ? CREATOR_INSIDER_VIDEOS.length - 1 : i - 1
+      i === 0 ? CREATOR_INSIDER_VIDEOS.length - 1 : i - 1,
     );
   };
 
   const handleNextTip = () => {
     setCarouselIndex((i) =>
-      i === CREATOR_INSIDER_VIDEOS.length - 1 ? 0 : i + 1
+      i === CREATOR_INSIDER_VIDEOS.length - 1 ? 0 : i + 1,
     );
   };
 
   const stages = [
-    { label: "Idea pending", count: stats.gate1, tone: STATUS_META.idea_pending.toneClass },
-    { label: "Approved and in production", count: stats.inProd, tone: STATUS_META.in_production.toneClass },
-    { label: "Final review", count: stats.gate2, tone: STATUS_META.draft_review.toneClass },
-    { label: "Changes requested", count: stats.rework, tone: STATUS_META.changes_requested.toneClass },
-    { label: "Approved to post", count: stats.ready, tone: STATUS_META.approved_to_post.toneClass },
-    { label: "Posted live", count: stats.posted, tone: STATUS_META.posted.toneClass },
+    {
+      label: "Idea pending",
+      count: stats.gate1,
+      tone: STATUS_META.idea_pending.toneClass,
+    },
+    {
+      label: "Approved and in production",
+      count: stats.inProd,
+      tone: STATUS_META.in_production.toneClass,
+    },
+    {
+      label: "Final review",
+      count: stats.gate2,
+      tone: STATUS_META.draft_review.toneClass,
+    },
+    {
+      label: "Changes requested",
+      count: stats.rework,
+      tone: STATUS_META.changes_requested.toneClass,
+    },
+    {
+      label: "Approved to post",
+      count: stats.ready,
+      tone: STATUS_META.approved_to_post.toneClass,
+    },
+    {
+      label: "Posted live",
+      count: stats.posted,
+      tone: STATUS_META.posted.toneClass,
+    },
   ];
 
   return (
@@ -183,7 +207,9 @@ export function DashboardView({
           changes_requested: stats.rework,
           approved_to_post: stats.ready + stats.posted,
         }}
-        details={{ approved_to_post: `${stats.ready} ready · ${stats.posted} posted` }}
+        details={{
+          approved_to_post: `${stats.ready} ready · ${stats.posted} posted`,
+        }}
         onNavigate={onNavigate}
       />
 
@@ -200,7 +226,9 @@ export function DashboardView({
                   : "Awaiting manager review"}
             </h2>
             <span className="font-mono-meta rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
-              {hasPriorityForReview ? priorityQueue.length : stats.gate1 + stats.gate2}
+              {hasPriorityForReview
+                ? priorityQueue.length
+                : stats.gate1 + stats.gate2}
             </span>
           </div>
 
@@ -235,7 +263,9 @@ export function DashboardView({
                       <div className="mt-1 flex items-center gap-2 text-xs text-[var(--text-muted)]">
                         <span className="font-mono-meta">#{item.serialNo}</span>
                         <span>·</span>
-                        <span className="truncate">{formatLabel(item.format)}</span>
+                        <span className="truncate">
+                          {formatLabel(item.format)}
+                        </span>
                       </div>
                       <div className="mt-1 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                         <span
@@ -271,9 +301,11 @@ export function DashboardView({
         <section className="studio-surface rounded-2xl border p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
-              Pipeline analytics
+              Pipeline insights
             </h2>
-            <span className="text-xs tabular-nums text-[var(--text-muted)]">{stats.total} total</span>
+            <span className="text-xs tabular-nums text-[var(--text-muted)]">
+              {stats.total} total
+            </span>
           </div>
 
           <ul className="mt-4 space-y-4">
@@ -281,12 +313,19 @@ export function DashboardView({
               <li key={label} className={tone}>
                 <div className="mb-1.5 flex items-baseline justify-between gap-2 text-sm text-[var(--text-secondary)]">
                   <span>{label}</span>
-                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">{count}</span>
+                  <span className="font-semibold tabular-nums text-[var(--text-primary)]">
+                    {count}
+                  </span>
                 </div>
-                <div aria-hidden="true" className="h-1.5 rounded-full bg-[var(--tone-surface)]">
+                <div
+                  aria-hidden="true"
+                  className="h-1.5 rounded-full bg-[var(--tone-surface)]"
+                >
                   <div
                     className="studio-tone-dot h-full rounded-full"
-                    style={{ width: `${stats.total ? (count / stats.total) * 100 : 0}%` }}
+                    style={{
+                      width: `${stats.total ? (count / stats.total) * 100 : 0}%`,
+                    }}
                   />
                 </div>
               </li>
@@ -401,8 +440,8 @@ export function DashboardView({
                         {item.title}
                       </p>
                       <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                        <span className="font-mono-meta">#{item.serialNo}</span> ·{" "}
-                        {formatLabel(item.format)} · {item.topicType}
+                        <span className="font-mono-meta">#{item.serialNo}</span>{" "}
+                        · {formatLabel(item.format)} · {item.topicType}
                       </p>
                     </div>
                   </button>

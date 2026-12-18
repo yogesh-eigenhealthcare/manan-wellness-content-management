@@ -8,6 +8,12 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  // The Docs API reads markdown from src/contents at request time, so ship
+  // those files with the serverless functions on Vercel.
+  outputFileTracingIncludes: {
+    "/api/docs": ["./src/contents/**/*"],
+    "/api/docs/[...slug]": ["./src/contents/**/*"],
+  },
   async rewrites() {
     // Serve Firebase's OAuth helper on the app origin so redirect sign-in can
     // recover its session in browsers that block third-party storage.

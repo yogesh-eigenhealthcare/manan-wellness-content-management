@@ -556,6 +556,33 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // SEO & AI Search (site audit, Search Console, AI visits): written only by
+    // the server sync. Team members can read.
+    match /seoStatus/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /seoAudits/{date} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /seoPages/{pageId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /seoSearch/{rangeId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /seoSearchDaily/{date} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
     // Explicit catch-all deny
     match /{document=**} {
       allow read, write: if false;

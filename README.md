@@ -144,3 +144,20 @@ While a Meta app is in development mode, only people with a role on the app can 
 3. Locally, set the same variables in `.env.local`, use `http://localhost:3000/api/social/callback/<platform>` as an extra redirect URI, and trigger a sync with `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/social/sync`.
 
 **Platform limits to know:** Instagram keeps account metrics for about 90 days, and some need 100 or more followers. Meta has replaced most "reach" and "impressions" metrics with "views". YouTube Analytics data arrives 2 to 3 days late. Each sync re-reads the last 7 days so late numbers fill in.
+
+## Docs (`/docs`)
+
+Team docs are markdown files in `src/contents/`. Add or edit a `.md` file, commit and deploy, and it appears on the **Docs** page for signed-in team members. The page lists every doc in a grid or list view, with search, a category filter and sorting (newest first by default; docs without a `date` go last). Sub-folders become categories. Opening a doc shows its table of contents on the left. Optional frontmatter:
+
+```yaml
+---
+title: Brand voice
+description: How we write captions and scripts.
+category: Brand   # defaults to the folder name, or "General"
+date: 2026-12-18  # used for sorting (newest first by default)
+tags: [brand, writing]
+draft: false      # true hides the doc
+---
+```
+
+Link between docs with relative paths such as `[Tone](tone.md)`. Images should live in `public/` and be linked as `/images/...`.

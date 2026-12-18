@@ -346,4 +346,37 @@ describe("firestore.rules two-gate approval security", () => {
       await assertFails(deleteDoc(doc(db, "playReviews", "r1")));
     }
   });
+  it("lets team members read SEO data but keeps writes server-only", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, "seoStatus", "website"), { siteUrl: "https://mananwellness.com" });
+      await setDoc(doc(db, "seoAudits", "2026-12-18"), { date: "2026-12-18", pageCount: 17 });
+      await setDoc(doc(db, "seoPages", "home"), { path: "/" });
+      await setDoc(doc(db, "seoSearch", "30"), { rangeDays: 30 });
+      await setDoc(doc(db, "seoSearchDaily", "2026-12-15"), { date: "2026-12-15", clicks: 3 });
+    });
+
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    const memberDb = testEnv
+      .authenticatedContext("member-1", { email: "member@manan.com" })
+      .firestore();
+    const managerDb = testEnv
+      .authenticatedContext("manager-1", { email: "manager@manan.com" })
+      .firestore();
+
+    await assertFails(getDoc(doc(anonDb, "seoAudits", "2026-12-18")));
+    await assertSucceeds(getDoc(doc(memberDb, "seoStatus", "website")));
+    await assertSucceeds(getDoc(doc(memberDb, "seoAudits", "2026-12-18")));
+    await assertSucceeds(getDoc(doc(memberDb, "seoPages", "home")));
+    await assertSucceeds(getDoc(doc(memberDb, "seoSearch", "30")));
+    await assertSucceeds(getDoc(doc(memberDb, "seoSearchDaily", "2026-12-15")));
+
+    for (const db of [memberDb, managerDb]) {
+      await assertFails(setDoc(doc(db, "seoStatus", "website"), { siteUrl: "x" }));
+      await assertFails(updateDoc(doc(db, "seoAudits", "2026-12-18"), { pageCount: 1 }));
+      await assertFails(deleteDoc(doc(db, "seoPages", "home")));
+      await assertFails(setDoc(doc(db, "seoSearch", "7"), { rangeDays: 7 }));
+      await assertFails(setDoc(doc(db, "seoSearchDaily", "2026-12-16"), { clicks: 1 }));
+    }
+  });
 });

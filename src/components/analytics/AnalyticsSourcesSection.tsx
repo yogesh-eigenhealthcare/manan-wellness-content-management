@@ -76,9 +76,9 @@ export function AnalyticsSourcesSection() {
   return (
     <section id="analytics-sources" className="studio-surface space-y-4 rounded-2xl border p-5">
       <div>
-        <h2 className="text-base font-semibold text-[var(--text-primary)]">Website & app analytics</h2>
+        <h2 className="text-base font-semibold text-[var(--text-primary)]">Web & app analytics</h2>
         <p className="mt-1 text-xs text-[var(--text-muted)]">
-          Feeds the Website & App Analytics page from Google Analytics, Microsoft Clarity and Play Console. Numbers
+          Feeds the Web & App Analytics page from Google Analytics, Microsoft Clarity and Play Console. Numbers
           sync once a day.
         </p>
       </div>

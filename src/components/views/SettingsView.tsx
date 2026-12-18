@@ -279,7 +279,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
       {/* Connected social accounts (Social Media Insights) */}
       <ConnectedAccountsSection />
 
-      {/* Website & app analytics sources */}
+      {/* Web & app analytics sources */}
       <AnalyticsSourcesSection />
 
       {/* Hashtag Bank */}
