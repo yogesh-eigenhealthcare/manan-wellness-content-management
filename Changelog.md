@@ -4,6 +4,19 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 
 ---
 
+## [2026-12-18] - Docs
+
+### 📚 Docs page (`/docs`)
+
+- Added a **Docs** page and sidebar entry, directly below **Web & App Analytics** (renamed from Website & App Analytics).
+- Docs are markdown files in `src/contents/` (sub-folders allowed). Frontmatter is parsed with `gray-matter`: `title`, `description`, `category`, `date`, `tags` and `draft`. Without a title, the first `#` heading or the file name is used. Files and folders starting with `_` or `.` are ignored.
+- Library view with grid and list layouts, search, a category filter and sorting (newest first by default, oldest first, or by title). Opening a doc shows an **On this page** table of contents from its headings, highlighting the current section. The reader renders GitHub-flavoured markdown (tables, task lists, code blocks) with `react-markdown` + `remark-gfm`. Raw HTML is shown as text, not executed. Links to other `.md` files open the matching doc.
+- New team-only routes `/api/docs` and `/api/docs/[...slug]`, protected by a new `requireMember` check (any signed-in manager or member). Slugs are validated so nothing outside `src/contents` can be read.
+- `next.config.ts` bundles `src/contents/**` with those routes (`outputFileTracingIncludes`) so the files are available on Vercel.
+- Added `gray-matter`, `react-markdown` and `remark-gfm` as dependencies, a sample `src/contents/welcome.md`, and tests in `src/lib/server/docs.test.ts`.
+
+---
+
 ## [2026-12-17] - Website & App Analytics
 
 ### 🌐 Website & App Analytics page (`/web-analytics`)

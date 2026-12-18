@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  BookOpen,
   CalendarDays,
   Columns3,
   Film,
@@ -12,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  ScanSearch,
   Search,
   Settings,
   Share2,
@@ -121,6 +123,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       match: (p) => p.startsWith("/insights"),
     },
     {
+      href: "/docs",
+      label: "Docs",
+      icon: <BookOpen className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
+      match: (p) => p.startsWith("/docs"),
+    },
+    {
       href: "/social-insights",
       label: "Social Media Insights",
       icon: <Share2 className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
@@ -128,9 +136,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     },
     {
       href: "/web-analytics",
-      label: "Website & App Analytics",
+      label: "Web & App Analytics",
       icon: <Globe className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
       match: (p) => p.startsWith("/web-analytics"),
+    },
+    {
+      href: "/seo",
+      label: "SEO & AI Search",
+      icon: <ScanSearch className="h-4 w-4 shrink-0" strokeWidth={1.5} />,
+      match: (p) => p.startsWith("/seo"),
     },
   ];
 

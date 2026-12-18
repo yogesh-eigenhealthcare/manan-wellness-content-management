@@ -38,6 +38,27 @@ export async function requireManager(req: NextRequest): Promise<ManagerIdentity>
   return { uid: decoded.uid, name };
 }
 
+/**
+ * Any signed-in team member (manager or member) with a profile in `users`.
+ * Used for read-only, team-internal content such as the Docs page.
+ */
+export async function requireMember(req: NextRequest): Promise<{ uid: string }> {
+  const token = bearer(req);
+  if (!token) throw new HttpError(401, "Sign in required.");
+  let decoded;
+  try {
+    decoded = await adminAuth().verifyIdToken(token);
+  } catch {
+    throw new HttpError(401, "Your session has expired. Sign in again.");
+  }
+  const snap = await adminDb().collection("users").doc(decoded.uid).get();
+  const role = snap.data()?.role;
+  if (role !== "manager" && role !== "member") {
+    throw new HttpError(403, "Only team members can read the docs.");
+  }
+  return { uid: decoded.uid };
+}
+
 /** True when the request carries Vercel Cron's `Authorization: Bearer $CRON_SECRET`. */
 export function isCronRequest(req: NextRequest): boolean {
   const secret = process.env.CRON_SECRET;

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Link2, MessageSquareReply, RefreshCw, Star } from "lucide-react";
 import { TrendChart, type TrendLine } from "@/components/charts/TrendChart";
+import { BarList } from "@/components/ui/BarList";
 import { KpiCard } from "@/components/ui/KpiCard";
 import { syncAnalyticsNow } from "@/lib/analytics/api";
 import { formatDuration, summarizePlay, summarizeWeb } from "@/lib/analytics/summary";
@@ -19,7 +20,6 @@ import {
   type AnalyticsRangeDays,
   type AnalyticsSource,
   type AnalyticsSourceStatus,
-  type BreakdownRow,
   type PlayReview,
 } from "@/types/analytics";
 
@@ -70,55 +70,6 @@ function ExternalA({ href, children }: { href: string; children: React.ReactNode
       {children}
       <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
     </a>
-  );
-}
-
-function BarList({
-  title,
-  subtitle,
-  rows,
-  unit,
-  format = (k) => k,
-  empty = "No data for this range yet.",
-}: {
-  title: string;
-  subtitle?: string;
-  rows: BreakdownRow[];
-  unit: string;
-  format?: (key: string) => string;
-  empty?: string;
-}) {
-  const max = Math.max(1, ...rows.map((r) => r.value));
-  return (
-    <section className={cardClass}>
-      <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
-      {subtitle ? <p className="mt-0.5 text-xs text-[var(--text-muted)]">{subtitle}</p> : null}
-      {rows.length === 0 ? (
-        <p className="mt-4 text-xs text-[var(--text-muted)]">{empty}</p>
-      ) : (
-        <div className="mt-4 space-y-3">
-          {rows.map((r) => (
-            <div key={r.key} className="space-y-1.5">
-              <div className="flex justify-between gap-3 text-xs">
-                <span className="truncate font-medium text-[var(--text-primary)]" title={r.key}>
-                  {format(r.key)}
-                </span>
-                <span className="font-mono-meta shrink-0 text-[var(--text-muted)]">
-                  {formatCompactNumber(r.value)} {unit}
-                  {r.users !== null ? ` · ${formatCompactNumber(r.users)} users` : ""}
-                </span>
-              </div>
-              <div className="studio-raised h-2 overflow-hidden rounded-full">
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${Math.round((r.value / max) * 100)}%`, backgroundColor: "var(--accent-border)" }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </section>
   );
 }
 
@@ -564,7 +515,7 @@ export function WebAnalyticsView({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Website & app analytics
+            Web & app analytics
           </h1>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             {status?.lastSyncAt
