@@ -19,7 +19,9 @@ Two-gate Instagram Reel & Content Approval Platform built with **Next.js (App Ro
 | **Creator** | Submit ideas, edit references and scripts, upload drafts, mark posted, read comments. |
 | **Approver** | Comment, approve ideas and drafts, request changes. |
 
-Admins assign roles in **Settings → Team roles and permissions**, either for a signed-in user or in advance by email. Anyone who signs in without a pre-assigned role is a Creator. Accounts stored as `manager` or `member` are treated as Admin and Creator.
+Access is invite-only. An admin adds each person by email in **Settings → Team roles and permissions**; nobody else can create a profile or read any data. Google sign-in works straight away, while email/password accounts must verify their address first. Admins can change roles or remove members there.
+
+These rules are enforced by `firestore.rules`, so deploy them with the app: `npx firebase-tools deploy --only firestore:rules`. Accounts stored as `manager` or `member` are treated as Admin and Creator.
 
 Suggested assignees are the signed-in users with the Approver role.
 

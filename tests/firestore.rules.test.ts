@@ -415,6 +415,64 @@ describe("firestore.rules two-gate approval security", () => {
     );
   });
 
+  it("admits only verified emails an admin added, and lets admins remove them", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "rolePreassignments", "new@manan.com"), {
+        email: "new@manan.com",
+        role: "approver",
+        teamTag: "",
+        updatedAt: serverTimestamp(),
+      });
+      await setDoc(doc(ctx.firestore(), "contentItems", "secret"), { title: "x" });
+    });
+    const as = (uid: string, email: string, verified: boolean) =>
+      testEnv.authenticatedContext(uid, { email, email_verified: verified }).firestore();
+    const profile = (uid: string, email: string, role: string) => ({
+      uid,
+      email,
+      displayName: uid,
+      photoURL: "",
+      role,
+      teamTag: "",
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+
+    const stranger = as("stranger", "stranger@x.com", true);
+    await assertSucceeds(getDoc(doc(stranger, "users", "stranger")));
+    await assertFails(getDoc(doc(stranger, "users", "creator-1")));
+    await assertFails(getDoc(doc(stranger, "contentItems", "secret")));
+    await assertFails(
+      setDoc(doc(stranger, "users", "stranger"), profile("stranger", "stranger@x.com", "creator"))
+    );
+
+    const unverified = as("new-1", "new@manan.com", false);
+    await assertFails(
+      setDoc(doc(unverified, "users", "new-1"), profile("new-1", "new@manan.com", "approver"))
+    );
+
+    const invited = as("new-1", "new@manan.com", true);
+    await assertFails(
+      setDoc(doc(invited, "users", "new-1"), profile("new-1", "new@manan.com", "admin"))
+    );
+    await assertSucceeds(
+      setDoc(doc(invited, "users", "new-1"), profile("new-1", "new@manan.com", "approver"))
+    );
+    await assertSucceeds(getDoc(doc(invited, "contentItems", "secret")));
+
+    const admin = as("manager-1", "manager@manan.com", true);
+    await assertFails(deleteDoc(doc(invited, "users", "creator-1")));
+    await assertFails(deleteDoc(doc(admin, "users", "manager-1")));
+    const removal = writeBatch(admin);
+    removal.delete(doc(admin, "users", "new-1"));
+    removal.delete(doc(admin, "rolePreassignments", "new@manan.com"));
+    await assertSucceeds(removal.commit());
+    await assertFails(getDoc(doc(invited, "contentItems", "secret")));
+    await assertFails(
+      setDoc(doc(invited, "users", "new-1"), profile("new-1", "new@manan.com", "approver"))
+    );
+  });
+
   it("lets team members read social insights but keeps tokens and writes server-only", async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();

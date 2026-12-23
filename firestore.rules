@@ -511,17 +511,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Users: authenticated team directory read; self-create with preassigned role check;
-    // strict self-update vs admin role/teamTag update; deletes denied.
+    // Users: the team list. Access is invite-only: a profile can be created only
+    // for a verified email that an admin has added, and every other collection
+    // requires a profile. Admins can remove anyone but themselves.
     match /users/{uid} {
-      allow read: if isAuthenticated();
+      // The owner may look up their own profile before it exists.
+      allow get: if isOwner(uid) || hasUserDoc();
+      allow list: if hasUserDoc();
       allow create: if isOwner(uid) &&
                        uidUnchanged() &&
                        isValidUser(request.resource.data, uid) &&
-                       (!hasAuthEmail() || request.resource.data.email.lower() == authEmailLower()) &&
-                       (request.resource.data.role == 'creator' ||
-                        (request.resource.data.role in ['admin', 'approver'] &&
-                         hasPreassignedRole(request.resource.data.role)));
+                       hasAuthEmail() &&
+                       request.auth.token.email_verified == true &&
+                       request.resource.data.email.lower() == authEmailLower() &&
+                       hasPreassignedRole(request.resource.data.role);
       allow update: if isAuthenticated() &&
                        uidNotModified() &&
                        isValidUser(request.resource.data, uid) &&
@@ -534,12 +537,12 @@ service cloud.firestore {
                           request.resource.data.diff(resource.data).affectedKeys()
                             .hasOnly(['role', 'teamTag', 'updatedAt']))
                        );
-      allow delete: if false;
+      allow delete: if isAdmin() && !isOwner(uid);
     }
 
     // Content items: two-gate reel/carousel approval pipeline
     match /contentItems/{itemId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow create: if isAuthenticated() &&
                        isValidContentItem(request.resource.data) &&
                        request.resource.data.createdByUid == request.auth.uid &&
@@ -556,7 +559,7 @@ service cloud.firestore {
 
       // Uploaded script document: one per item, replaceable by creators.
       match /scripts/{scriptId} {
-        allow read: if isAuthenticated();
+        allow read: if hasUserDoc();
         allow create, update: if (isAdmin() || isCreator()) &&
                                  scriptId == 'current' &&
                                  isValidScriptFile(request.resource.data) &&
@@ -566,7 +569,7 @@ service cloud.firestore {
 
       // Draft version history: append-only, deletable only by admins
       match /drafts/{draftId} {
-        allow read: if isAuthenticated();
+        allow read: if hasUserDoc();
         allow create: if (isAdmin() || isCreator()) &&
                          isValidDraft(request.resource.data) &&
                          request.resource.data.submittedByUid == request.auth.uid &&
@@ -577,7 +580,7 @@ service cloud.firestore {
 
       // Comments & workflow audit trail: strictly append-only
       match /comments/{commentId} {
-        allow read: if isAuthenticated();
+        allow read: if hasUserDoc();
         allow create: if isAuthenticated() &&
                          isValidComment(request.resource.data) &&
                          request.resource.data.authorUid == request.auth.uid &&
@@ -595,7 +598,7 @@ service cloud.firestore {
 
     // Hashtag presets: shared team presets; delete restricted to admins
     match /hashtagPresets/{presetId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow create, update: if (isAdmin() || isCreator()) &&
                                isValidHashtagPreset(request.resource.data);
       allow delete: if isAdmin();
@@ -606,66 +609,66 @@ service cloud.firestore {
     // socialTokens and socialOAuthStates are server-only and fall through to
     // the catch-all deny below.
     match /socialAccounts/{platform} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /socialDaily/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /socialPosts/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     // Website & app analytics (GA4, Clarity, Play Console): written only by
     // the server sync. Team members can read.
     match /analyticsSources/{source} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /analyticsDaily/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /analyticsBreakdowns/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /playReviews/{reviewId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     // SEO & AI Search (site audit, Search Console, AI visits): written only by
     // the server sync. Team members can read.
     match /seoStatus/{docId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /seoAudits/{date} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /seoPages/{pageId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /seoSearch/{rangeId} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
     match /seoSearchDaily/{date} {
-      allow read: if isAuthenticated();
+      allow read: if hasUserDoc();
       allow write: if false;
     }
 
