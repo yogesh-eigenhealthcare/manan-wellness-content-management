@@ -40,6 +40,7 @@ import { STATUS_META, isGate2Pending } from "@/lib/workflow";
 import { formatDateTime, formatSubmittedDate } from "@/lib/date";
 import {
   FORMAT_OPTIONS,
+  PLATFORM_OPTIONS,
   ROLE_LABELS,
   TOPIC_OPTIONS,
   approverNames,
@@ -122,6 +123,12 @@ interface ContentDetailViewProps {
 }
 
 type DetailTab = "reference" | "recreated" | "changes";
+
+const EFFORT_LABELS: Record<EffortLevel, string> = {
+  low: "Low effort",
+  high: "High effort",
+  general: "General",
+};
 
 export function ContentDetailView({
   item,
@@ -217,6 +224,66 @@ export function ContentDetailView({
   }, [item]);
 
   const statusMeta = STATUS_META[item.status];
+
+  const briefFields: {
+    label: string;
+    value?: string;
+    href?: string;
+    wide?: boolean;
+  }[] = [
+    { label: "Title / Hook", value: item.title, wide: true },
+    { label: "Format", value: FORMAT_OPTIONS.find((o) => o.value === item.format)?.label },
+    { label: "Topic", value: item.topicType },
+    { label: "Effort", value: EFFORT_LABELS[item.effortLevel] },
+    { label: "Target post date", value: item.targetPostDate ?? "" },
+    {
+      label: "Upload platform",
+      value: PLATFORM_OPTIONS.filter((o) => item.platforms?.includes(o.value))
+        .map((o) => o.label)
+        .join(", "),
+    },
+    { label: "Assigned team", value: (item.assignedTo ?? []).join(", ") || "Unassigned" },
+    { label: "Reference URL", href: item.referenceUrl, wide: true },
+    { label: "Backup reference link", href: item.referenceBackupUrl, wide: true },
+    { label: "Manan Wellness adaptation idea", value: item.adaptationIdea, wide: true },
+    { label: "Reference editing and audio notes", value: item.referenceNotes, wide: true },
+    { label: "Call to action", value: item.callToAction, wide: true },
+  ].filter((field) => field.value || field.href);
+
+  const itemMeta = (
+    <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span>
+          Created by{" "}
+          <strong className="font-medium text-[var(--text-secondary)]">
+            {item.createdByName || "Team member"}
+          </strong>
+        </span>
+        <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
+          {formatDateTime(item.createdAt)}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1.5">
+          <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
+          {item.updatedByName ? (
+            <span>
+              Last updated by{" "}
+              <strong className="font-medium text-[var(--text-secondary)]">
+                {item.updatedByName}
+              </strong>
+            </span>
+          ) : (
+            <span>Not updated yet</span>
+          )}
+        </div>
+        <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
+          {formatDateTime(item.updatedAt ?? item.createdAt)}
+        </span>
+      </div>
+    </div>
+  );
+
   // Current approvers, plus saved names so they can still be removed.
   const assigneeChoices = Array.from(
     new Set([...approverNames(teamUsers), ...assignedTo])
@@ -725,315 +792,311 @@ export function ContentDetailView({
               </section>
             ) : null}
 
-            <fieldset disabled={!canCreate} className="contents">
-            <form
-              onSubmit={handleSaveDetails}
-              className="studio-surface space-y-4 rounded-2xl border p-5"
-            >
-              <div className="flex items-center justify-between">
+            {canCreate ? (
+              <form
+                onSubmit={handleSaveDetails}
+                className="studio-surface space-y-4 rounded-2xl border p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Reference details and brief
+                  </h2>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="studio-btn-accent h-8 rounded-full px-4 text-xs font-medium disabled:opacity-50"
+                  >
+                    Save changes
+                  </button>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ref-title"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Title / Hook
+                  </label>
+                  <input
+                    id="ref-title"
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="ref-format"
+                      className="mb-1 block text-xs text-[var(--text-muted)]"
+                    >
+                      Format
+                    </label>
+                    <select
+                      id="ref-format"
+                      value={format}
+                      onChange={(e) => setFormat(e.target.value as ContentFormat)}
+                      className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
+                    >
+                      {FORMAT_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="ref-topic"
+                      className="mb-1 block text-xs text-[var(--text-muted)]"
+                    >
+                      Topic
+                    </label>
+                    <select
+                      id="ref-topic"
+                      value={topicType}
+                      onChange={(e) => setTopicType(e.target.value)}
+                      className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
+                    >
+                      {TOPIC_OPTIONS.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="ref-effort"
+                      className="mb-1 block text-xs text-[var(--text-muted)]"
+                    >
+                      Effort
+                    </label>
+                    <select
+                      id="ref-effort"
+                      value={effortLevel}
+                      onChange={(e) => setEffortLevel(e.target.value as EffortLevel)}
+                      className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
+                    >
+                      <option value="low">Low effort</option>
+                      <option value="high">High effort</option>
+                      <option value="general">General</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="ref-date"
+                      className="mb-1 block text-xs text-[var(--text-muted)]"
+                    >
+                      Target post date
+                    </label>
+                    <input
+                      id="ref-date"
+                      type="date"
+                      value={targetPostDate}
+                      onChange={(e) => setTargetPostDate(e.target.value)}
+                      className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
+                    Upload platform
+                  </span>
+                  <PlatformPicker value={platforms} onChange={setPlatforms} />
+                </div>
+
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="text-xs text-[var(--text-muted)]">
+                      Assigned team
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingAssignees((prev) => !prev)}
+                      className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
+                    >
+                      {editingAssignees ? (
+                        <>
+                          <Check className="h-3 w-3" />
+                          Done
+                        </>
+                      ) : (
+                        <>
+                          <Pencil className="h-3 w-3" />
+                          Edit
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  {editingAssignees ? (
+                    <div className="flex flex-wrap gap-2">
+                      {assigneeChoices.length === 0 ? (
+                        <p className="text-xs text-[var(--text-muted)]">
+                          No approvers yet. An admin can add them in Settings.
+                        </p>
+                      ) : null}
+                      {assigneeChoices.map((person) => {
+                        const active = assignedTo.includes(person);
+                        return (
+                          <button
+                            key={person}
+                            type="button"
+                            onClick={() => toggleAssignee(person)}
+                            className={`h-8 rounded-full border px-3 text-xs capitalize transition-colors ${
+                              active
+                                ? "border-[var(--accent-border)] bg-[var(--accent)] font-medium text-[var(--accent-ink)]"
+                                : "studio-surface text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                            }`}
+                          >
+                            {person}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : assignedTo.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {assignedTo.map((person) => (
+                        <span
+                          key={person}
+                          className="inline-flex h-8 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-3 text-xs font-medium capitalize text-[var(--text-secondary)]"
+                        >
+                          {person}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Unassigned
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ref-url"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Reference URL
+                  </label>
+                  <input
+                    id="ref-url"
+                    type="url"
+                    spellCheck={false}
+                    value={referenceUrl}
+                    onChange={(e) => setReferenceUrl(e.target.value)}
+                    placeholder="https://www.instagram.com/reel/..."
+                    className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ref-backup-url"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Backup reference link (Drive or MP4)
+                  </label>
+                  <input
+                    id="ref-backup-url"
+                    type="url"
+                    spellCheck={false}
+                    value={referenceBackupUrl}
+                    onChange={(e) => setReferenceBackupUrl(e.target.value)}
+                    placeholder="https://drive.google.com/file/d/..."
+                    className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ref-adaptation"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Manan Wellness adaptation idea
+                  </label>
+                  <textarea
+                    id="ref-adaptation"
+                    rows={2}
+                    value={adaptationIdea}
+                    onChange={(e) => setAdaptationIdea(e.target.value)}
+                    className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ref-notes"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Reference editing and audio notes
+                  </label>
+                  <textarea
+                    id="ref-notes"
+                    rows={2}
+                    value={referenceNotes}
+                    onChange={(e) => setReferenceNotes(e.target.value)}
+                    className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="ref-cta"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Call to action
+                  </label>
+                  <input
+                    id="ref-cta"
+                    type="text"
+                    value={callToAction}
+                    onChange={(e) => setCallToAction(e.target.value)}
+                    className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+
+                {itemMeta}
+              </form>
+            ) : (
+              // Approvers review the brief; they never edit it.
+              <section className="studio-surface space-y-4 rounded-2xl border p-5">
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Reference details and brief
                 </h2>
-                {canCreate ? (
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="studio-btn-accent h-8 rounded-full px-4 text-xs font-medium disabled:opacity-50"
-                >
-                  Save changes
-                </button>
-                ) : null}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ref-title"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Title / Hook
-                </label>
-                <input
-                  id="ref-title"
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="ref-format"
-                    className="mb-1 block text-xs text-[var(--text-muted)]"
-                  >
-                    Format
-                  </label>
-                  <select
-                    id="ref-format"
-                    value={format}
-                    onChange={(e) => setFormat(e.target.value as ContentFormat)}
-                    className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
-                  >
-                    {FORMAT_OPTIONS.map((opt) => (
-                      <option key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="ref-topic"
-                    className="mb-1 block text-xs text-[var(--text-muted)]"
-                  >
-                    Topic
-                  </label>
-                  <select
-                    id="ref-topic"
-                    value={topicType}
-                    onChange={(e) => setTopicType(e.target.value)}
-                    className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
-                  >
-                    {TOPIC_OPTIONS.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="ref-effort"
-                    className="mb-1 block text-xs text-[var(--text-muted)]"
-                  >
-                    Effort
-                  </label>
-                  <select
-                    id="ref-effort"
-                    value={effortLevel}
-                    onChange={(e) => setEffortLevel(e.target.value as EffortLevel)}
-                    className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
-                  >
-                    <option value="low">Low effort</option>
-                    <option value="high">High effort</option>
-                    <option value="general">General</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="ref-date"
-                    className="mb-1 block text-xs text-[var(--text-muted)]"
-                  >
-                    Target post date
-                  </label>
-                  <input
-                    id="ref-date"
-                    type="date"
-                    value={targetPostDate}
-                    onChange={(e) => setTargetPostDate(e.target.value)}
-                    className="studio-input h-9 w-full rounded-lg border px-2.5 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
-                  Upload platform
-                </span>
-                <PlatformPicker value={platforms} onChange={setPlatforms} />
-              </div>
-
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="text-xs text-[var(--text-muted)]">
-                    Assigned team
-                  </span>
-                  <button
-                    type="button"
-                    hidden={!canCreate}
-                    onClick={() => setEditingAssignees((prev) => !prev)}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
-                  >
-                    {editingAssignees ? (
-                      <>
-                        <Check className="h-3 w-3" />
-                        Done
-                      </>
-                    ) : (
-                      <>
-                        <Pencil className="h-3 w-3" />
-                        Edit
-                      </>
-                    )}
-                  </button>
-                </div>
-                {editingAssignees ? (
-                  <div className="flex flex-wrap gap-2">
-                    {assigneeChoices.length === 0 ? (
-                      <p className="text-xs text-[var(--text-muted)]">
-                        No approvers yet. An admin can add them in Settings.
-                      </p>
-                    ) : null}
-                    {assigneeChoices.map((person) => {
-                      const active = assignedTo.includes(person);
-                      return (
-                        <button
-                          key={person}
-                          type="button"
-                          onClick={() => toggleAssignee(person)}
-                          className={`h-8 rounded-full border px-3 text-xs capitalize transition-colors ${
-                            active
-                              ? "border-[var(--accent-border)] bg-[var(--accent)] font-medium text-[var(--accent-ink)]"
-                              : "studio-surface text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                          }`}
-                        >
-                          {person}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : assignedTo.length > 0 ? (
-                  <div className="flex flex-wrap gap-2">
-                    {assignedTo.map((person) => (
-                      <span
-                        key={person}
-                        className="inline-flex h-8 items-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-raised)] px-3 text-xs font-medium capitalize text-[var(--text-secondary)]"
-                      >
-                        {person}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Unassigned
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ref-url"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Reference URL
-                </label>
-                <input
-                  id="ref-url"
-                  type="url"
-                  spellCheck={false}
-                  value={referenceUrl}
-                  onChange={(e) => setReferenceUrl(e.target.value)}
-                  placeholder="https://www.instagram.com/reel/..."
-                  className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ref-backup-url"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Backup reference link (Drive or MP4)
-                </label>
-                <input
-                  id="ref-backup-url"
-                  type="url"
-                  spellCheck={false}
-                  value={referenceBackupUrl}
-                  onChange={(e) => setReferenceBackupUrl(e.target.value)}
-                  placeholder="https://drive.google.com/file/d/..."
-                  className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ref-adaptation"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Manan Wellness adaptation idea
-                </label>
-                <textarea
-                  id="ref-adaptation"
-                  rows={2}
-                  value={adaptationIdea}
-                  onChange={(e) => setAdaptationIdea(e.target.value)}
-                  className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ref-notes"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Reference editing and audio notes
-                </label>
-                <textarea
-                  id="ref-notes"
-                  rows={2}
-                  value={referenceNotes}
-                  onChange={(e) => setReferenceNotes(e.target.value)}
-                  className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="ref-cta"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Call to action
-                </label>
-                <input
-                  id="ref-cta"
-                  type="text"
-                  value={callToAction}
-                  onChange={(e) => setCallToAction(e.target.value)}
-                  className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-muted)]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    Created by{" "}
-                    <strong className="font-medium text-[var(--text-secondary)]">
-                      {item.createdByName || "Team member"}
-                    </strong>
-                  </span>
-                  <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
-                    {formatDateTime(item.createdAt)}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5">
-                    <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.5} />
-                    {item.updatedByName ? (
-                      <span>
-                        Last updated by{" "}
-                        <strong className="font-medium text-[var(--text-secondary)]">
-                          {item.updatedByName}
-                        </strong>
-                      </span>
-                    ) : (
-                      <span>Not updated yet</span>
-                    )}
-                  </div>
-                  <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
-                    {formatDateTime(item.updatedAt ?? item.createdAt)}
-                  </span>
-                </div>
-              </div>
-            </form>
-            </fieldset>
+                <dl className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
+                  {briefFields.map((field) => (
+                    <div key={field.label} className={field.wide ? "sm:col-span-2" : undefined}>
+                      <dt className="text-xs text-[var(--text-muted)]">{field.label}</dt>
+                      <dd className="mt-0.5 whitespace-pre-wrap break-words text-sm text-[var(--text-primary)]">
+                        {field.href ? (
+                          <a
+                            href={field.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="break-all text-[var(--accent-text)] hover:underline"
+                          >
+                            {field.href}
+                          </a>
+                        ) : (
+                          field.value
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                {itemMeta}
+              </section>
+            )}
           </div>
 
           <div className="lg:col-span-6">
@@ -1500,106 +1563,127 @@ export function ContentDetailView({
               </section>
             ) : null}
 
-            <fieldset disabled={!canCreate} className="contents">
-            <form
-              onSubmit={handleSaveDetails}
-              className="studio-surface space-y-3 rounded-2xl border p-5"
-            >
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                  Recreated script and hashtags
-                </h2>
-                {canCreate ? (
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="studio-btn-accent h-8 rounded-full px-4 text-xs font-medium disabled:opacity-50"
-                >
-                  Save script
-                </button>
-                ) : null}
-              </div>
-
-              <div>
-                <div className="mb-1 flex items-center justify-between">
-                  <label
-                    htmlFor="rec-script-url"
-                    className="text-xs text-[var(--text-muted)]"
+            {canCreate ? (
+              <form
+                onSubmit={handleSaveDetails}
+                className="studio-surface space-y-3 rounded-2xl border p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                    Recreated script and hashtags
+                  </h2>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="studio-btn-accent h-8 rounded-full px-4 text-xs font-medium disabled:opacity-50"
                   >
-                    Google Doc script link
-                  </label>
-                  {scriptUrl ? (
-                    <a
-                      href={scriptUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
+                    Save script
+                  </button>
+                </div>
+
+                <div>
+                  <div className="mb-1 flex items-center justify-between">
+                    <label
+                      htmlFor="rec-script-url"
+                      className="text-xs text-[var(--text-muted)]"
                     >
-                      <span>Open doc</span>
-                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    </a>
+                      Google Doc script link
+                    </label>
+                    {scriptUrl ? (
+                      <a
+                        href={scriptUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
+                      >
+                        <span>Open doc</span>
+                        <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      </a>
+                    ) : null}
+                  </div>
+                  <input
+                    id="rec-script-url"
+                    type="url"
+                    spellCheck={false}
+                    value={scriptUrl}
+                    onChange={(e) => setScriptUrl(e.target.value)}
+                    placeholder="https://docs.google.com/document/d/..."
+                    className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="rec-script-text"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Inline script / talking points
+                  </label>
+                  <textarea
+                    id="rec-script-text"
+                    rows={3}
+                    value={scriptText}
+                    onChange={(e) => setScriptText(e.target.value)}
+                    placeholder="Hook, lines, or scene breakdown"
+                    className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="rec-hashtags"
+                    className="mb-1 block text-xs text-[var(--text-muted)]"
+                  >
+                    Hashtags
+                  </label>
+                  <textarea
+                    id="rec-hashtags"
+                    rows={2}
+                    value={hashtagsText}
+                    onChange={(e) => setHashtagsText(e.target.value)}
+                    className="studio-input w-full rounded-lg border px-3 py-2 text-xs"
+                  />
+                  {hashtagPresets.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs text-[var(--text-muted)]">Presets:</span>
+                      {hashtagPresets.map((preset) => (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => applyPreset(preset.tags)}
+                          className="studio-raised rounded-md border px-2 py-0.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                        >
+                          + {preset.category}
+                        </button>
+                      ))}
+                    </div>
                   ) : null}
                 </div>
-                <input
-                  id="rec-script-url"
-                  type="url"
-                  spellCheck={false}
-                  value={scriptUrl}
-                  onChange={(e) => setScriptUrl(e.target.value)}
-                  placeholder="https://docs.google.com/document/d/..."
-                  className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="rec-script-text"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Inline script / talking points
-                </label>
-                <textarea
-                  id="rec-script-text"
-                  rows={3}
-                  value={scriptText}
-                  onChange={(e) => setScriptText(e.target.value)}
-                  placeholder="Hook, lines, or scene breakdown"
-                  className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="rec-hashtags"
-                  className="mb-1 block text-xs text-[var(--text-muted)]"
-                >
-                  Hashtags
-                </label>
-                <textarea
-                  id="rec-hashtags"
-                  rows={2}
-                  value={hashtagsText}
-                  onChange={(e) => setHashtagsText(e.target.value)}
-                  className="studio-input w-full rounded-lg border px-3 py-2 text-xs"
-                />
-                {hashtagPresets.length > 0 ? (
-                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-[var(--text-muted)]">Presets:</span>
-                    {hashtagPresets.map((preset) => (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applyPreset(preset.tags)}
-                        className="studio-raised rounded-md border px-2 py-0.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                      >
-                        + {preset.category}
-                      </button>
-                    ))}
-                  </div>
+              </form>
+            ) : item.scriptText || item.scriptUrl ? (
+              // Approvers read the script to comment on it; they never edit it.
+              <section className="studio-surface space-y-2 rounded-2xl border p-5">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Script
+                </h2>
+                {item.scriptUrl ? (
+                  <a
+                    href={item.scriptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    <span>Open script doc</span>
+                    <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  </a>
                 ) : null}
-              </div>
-            </form>
-            </fieldset>
+                {item.scriptText ? (
+                  <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-[var(--text-primary)]">
+                    {item.scriptText}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
 
             {/* Feedback & Comments */}
             <section className="studio-surface rounded-2xl border p-5">
