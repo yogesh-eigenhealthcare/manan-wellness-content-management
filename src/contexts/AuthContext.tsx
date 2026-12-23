@@ -4,8 +4,10 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 import {
   GoogleAuthProvider,
   createUserWithEmailAndPassword,
+  deleteUser,
   getRedirectResult,
   onAuthStateChanged,
+  sendEmailVerification,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
@@ -24,6 +26,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from "firebase/firestore";
 import { auth, db, initClientAnalytics } from "@/lib/firebase";
 import {
@@ -54,12 +57,57 @@ interface AuthContextValue {
   updateMemberRole: (targetUid: string, role: UserRole, teamTag?: string) => Promise<void>;
   saveRolePreassignment: (email: string, role: UserRole, teamTag: string) => Promise<void>;
   removeRolePreassignment: (email: string) => Promise<void>;
+  /** Deletes the member's profile and invite so they can no longer get in. */
+  removeMember: (targetUid: string, email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function normalizeEmail(email: string): string {
   return email.trim().toLowerCase();
+}
+
+/**
+ * Access is invite-only. Returns null when the account may enter (creating its
+ * profile on first sign-in), otherwise signs it out and returns the reason.
+ * Mirrored by the `users` create rule in firestore.rules.
+ */
+async function admitUser(firebaseUser: User): Promise<string | null> {
+  const userRef = doc(db, "users", firebaseUser.uid);
+  if ((await getDoc(userRef)).exists()) return null;
+
+  const email = firebaseUser.email ? normalizeEmail(firebaseUser.email) : "";
+  const invite = email ? await getDoc(doc(db, "rolePreassignments", email)) : null;
+
+  if (!invite?.exists()) {
+    // Don't keep a login for someone who was never added.
+    await deleteUser(firebaseUser).catch(() => firebaseSignOut(auth));
+    return "This email has not been added to the team. Ask an admin to add it, then try again.";
+  }
+
+  if (!firebaseUser.emailVerified) {
+    let message = `Verify your email first. We sent a link to ${email}; open it, then sign in.`;
+    try {
+      await sendEmailVerification(firebaseUser);
+    } catch {
+      message = `Verify your email first using the link sent to ${email}, or use Continue with Google.`;
+    }
+    await firebaseSignOut(auth);
+    return message;
+  }
+
+  const data = invite.data() as Partial<RolePreassignment>;
+  await setDoc(userRef, {
+    uid: firebaseUser.uid,
+    email,
+    displayName: (firebaseUser.displayName?.trim() || email.split("@")[0]).slice(0, 100),
+    photoURL: (firebaseUser.photoURL ?? "").slice(0, 1000),
+    role: normalizeRole(data.role),
+    teamTag: (typeof data.teamTag === "string" ? data.teamTag : "").slice(0, 60),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return null;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -130,53 +178,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      setUser(firebaseUser);
-      const userRef = doc(db, "users", firebaseUser.uid);
-
       try {
-        const existingSnap = await getDoc(userRef);
-        if (!existingSnap.exists()) {
-          let assignedRole: UserRole = "creator";
-          let assignedTag = "";
-          const email = firebaseUser.email ? normalizeEmail(firebaseUser.email) : "";
-
-          if (email) {
-            try {
-              const preSnap = await getDoc(doc(db, "rolePreassignments", email));
-              if (preSnap.exists()) {
-                const preData = preSnap.data() as Partial<RolePreassignment>;
-                assignedRole = normalizeRole(preData.role);
-                if (typeof preData.teamTag === "string") {
-                  assignedTag = preData.teamTag;
-                }
-              }
-            } catch {
-              // No preassignment found or unreadable; safely default to creator
-            }
-          }
-
-          await setDoc(userRef, {
-            uid: firebaseUser.uid,
-            email: email || "",
-            displayName: (
-              firebaseUser.displayName?.trim() ||
-              (email ? email.split("@")[0] : "Team Member")
-            ).slice(0, 100),
-            photoURL: (firebaseUser.photoURL ?? "").slice(0, 1000),
-            role: assignedRole,
-            teamTag: assignedTag.slice(0, 60),
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
+        const refusal = await admitUser(firebaseUser);
+        if (refusal) {
+          setAuthError(refusal);
+          setLoading(false);
+          return;
         }
       } catch (err) {
-        console.error("Failed to initialize user profile:", err);
+        console.error("Failed to check team access:", err);
+        setAuthError("Could not check your access. Please sign in again.");
+        setLoading(false);
+        await firebaseSignOut(auth);
+        return;
       }
+      // Signed out or switched account while the check was running.
+      if (auth.currentUser?.uid !== firebaseUser.uid) return;
 
-      unsubProfile = onSnapshot(userRef, (snap) => {
+      // `user` is set only once the profile is confirmed, so the dashboard
+      // never renders for an account that is not on the team.
+      unsubProfile = onSnapshot(doc(db, "users", firebaseUser.uid), (snap) => {
         if (snap.exists()) {
           const data = snap.data() as UserProfile;
           setProfile({ ...data, role: normalizeRole(data.role) });
+          setUser(firebaseUser);
+        } else if (!snap.metadata.fromCache) {
+          setAuthError("Your access was removed. Ask an admin to add you again.");
+          void firebaseSignOut(auth);
         }
         setLoading(false);
       });
@@ -190,7 +218,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               return { ...data, role: normalizeRole(data.role) };
             })
           );
-        }
+        },
+        (err) => console.warn("Team list unavailable:", err)
       );
     });
 
@@ -347,7 +376,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
       if (displayName.trim()) {
-        await updateProfile(cred.user, { displayName: displayName.trim() });
+        // The invite check may already have signed this account out; a missing
+        // display name is not worth replacing its message with an error.
+        await updateProfile(cred.user, { displayName: displayName.trim() }).catch(() => {});
       }
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : "Account creation failed.");
@@ -402,6 +433,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await deleteDoc(doc(db, "rolePreassignments", normalized));
   };
 
+  const removeMember = async (targetUid: string, email: string) => {
+    if (!isAdmin) {
+      throw new Error("Only an admin can remove team members.");
+    }
+    const batch = writeBatch(db);
+    batch.delete(doc(db, "users", targetUid));
+    batch.delete(doc(db, "rolePreassignments", normalizeEmail(email)));
+    await batch.commit();
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -423,6 +464,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         updateMemberRole,
         saveRolePreassignment,
         removeRolePreassignment,
+        removeMember,
       }}
     >
       {children}

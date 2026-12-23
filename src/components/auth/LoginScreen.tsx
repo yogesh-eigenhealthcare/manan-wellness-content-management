@@ -54,7 +54,7 @@ export function LoginScreen() {
               Content Studio
             </h1>
             <p className="text-xs text-[var(--text-muted)]">
-              Manan Wellness
+              Manan Wellness · Invited team members only
             </p>
           </div>
         </div>
@@ -210,7 +210,7 @@ export function LoginScreen() {
                 ? "Please wait"
                 : mode === "signin"
                   ? "Sign in"
-                  : "Create team account"}
+                  : "Create account"}
             </span>
           </button>
         </form>
@@ -218,7 +218,7 @@ export function LoginScreen() {
         <div className="mt-5 text-center text-xs text-[var(--text-muted)]">
           {mode === "signin" ? (
             <>
-              New to the team?{" "}
+              Added by an admin?{" "}
               <button
                 type="button"
                 onClick={() => {
@@ -227,7 +227,7 @@ export function LoginScreen() {
                 }}
                 className="font-medium text-[var(--accent-text)] hover:underline"
               >
-                Create an account
+                Create your password
               </button>
             </>
           ) : (

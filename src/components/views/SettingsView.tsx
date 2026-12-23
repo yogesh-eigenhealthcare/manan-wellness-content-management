@@ -6,7 +6,35 @@ import { AnalyticsSourcesSection } from "@/components/analytics/AnalyticsSources
 import { ConnectedAccountsSection } from "@/components/social/ConnectedAccountsSection";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
-import { ROLE_LABELS, type HashtagPreset, type UserRole } from "@/types/content";
+import {
+  ROLE_LABELS,
+  type HashtagPreset,
+  type UserProfile,
+  type UserRole,
+} from "@/types/content";
+
+const PAGE_SIZE = 4;
+
+function ShowMoreButton({
+  expanded,
+  hidden,
+  onClick,
+}: {
+  expanded: boolean;
+  hidden: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={onClick}
+      className="studio-raised h-8 w-full rounded-full border text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+    >
+      {expanded ? "Show less" : `Show more (${hidden})`}
+    </button>
+  );
+}
 
 interface SettingsViewProps {
   hashtagPresets: HashtagPreset[];
@@ -22,6 +50,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
     updateMemberRole,
     saveRolePreassignment,
     removeRolePreassignment,
+    removeMember,
   } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -30,6 +59,54 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  /** Role picked in a row but not saved yet, by uid. */
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, UserRole>>({});
+  const [savingUid, setSavingUid] = useState<string | null>(null);
+  const [teamMsg, setTeamMsg] = useState<string | null>(null);
+  const [showAllMembers, setShowAllMembers] = useState(false);
+  const [showAllInvites, setShowAllInvites] = useState(false);
+
+  const visibleMembers = showAllMembers ? teamUsers : teamUsers.slice(0, PAGE_SIZE);
+  const memberEmails = new Set(teamUsers.map((u) => u.email.toLowerCase()));
+  const pendingInvites = preassignments.filter((p) => !memberEmails.has(p.email));
+  const visibleInvites = showAllInvites ? pendingInvites : pendingInvites.slice(0, PAGE_SIZE);
+
+  const discardRoleDraft = (uid: string) =>
+    setRoleDrafts((drafts) => {
+      const next = { ...drafts };
+      delete next[uid];
+      return next;
+    });
+
+  const handleSaveRole = async (member: UserProfile) => {
+    const nextRole = roleDrafts[member.uid];
+    if (!nextRole) return;
+    setSavingUid(member.uid);
+    setTeamMsg(null);
+    try {
+      await updateMemberRole(member.uid, nextRole, member.teamTag);
+      discardRoleDraft(member.uid);
+      setTeamMsg(`${member.displayName} is now ${ROLE_LABELS[nextRole]}.`);
+    } catch (err: unknown) {
+      setTeamMsg(err instanceof Error ? err.message : "Failed to save the role");
+    } finally {
+      setSavingUid(null);
+    }
+  };
+
+  const handleRemoveMember = async (member: UserProfile) => {
+    if (!window.confirm(`Remove ${member.displayName} (${member.email})? They will lose access.`)) {
+      return;
+    }
+    setTeamMsg(null);
+    try {
+      await removeMember(member.uid, member.email);
+      discardRoleDraft(member.uid);
+      setTeamMsg(`Removed ${member.email}.`);
+    } catch (err: unknown) {
+      setTeamMsg(err instanceof Error ? err.message : "Failed to remove the member");
+    }
+  };
 
   const handlePreassign = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,10 +115,10 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
     setMsg(null);
     try {
       await saveRolePreassignment(email, role, teamTag);
+      setMsg(`Added ${email.trim().toLowerCase()}. They can now sign in.`);
       setEmail("");
-      setMsg("Saved email pre-assignment");
     } catch (err: unknown) {
-      setMsg(err instanceof Error ? err.message : "Failed to save pre-assignment");
+      setMsg(err instanceof Error ? err.message : "Failed to add the user");
     } finally {
       setBusy(false);
     }
@@ -137,7 +214,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
             Team roles and permissions
           </h2>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Creators submit ideas, scripts and videos. Approvers comment and approve. Admins can do both and manage roles.
+            Creators submit ideas, scripts and videos. Approvers comment and approve. Admins can do both and manage roles. Only people added by an admin can sign in.
           </p>
         </div>
 
@@ -154,7 +231,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
           >
             <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
               <UserPlus className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.5} />
-              <span>Pre-assign role by email</span>
+              <span>Add a user by email</span>
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
               <input
@@ -167,7 +244,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                 className="studio-input h-9 sm:col-span-2 rounded-xl border px-3 text-sm"
               />
               <select
-                aria-label="Pre-assigned role"
+                aria-label="Role for the new user"
                 value={role}
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="studio-input h-9 rounded-xl border px-2.5 text-sm"
@@ -183,7 +260,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                 disabled={busy}
                 className="studio-btn-accent h-9 rounded-full px-3 text-xs font-medium disabled:opacity-50"
               >
-                Save email
+                Add user
               </button>
             </div>
             <input
@@ -202,7 +279,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
         )}
 
         <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)]">
-          {teamUsers.map((u) => (
+          {visibleMembers.map((u) => (
             <div
               key={u.uid}
               className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
@@ -222,21 +299,55 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
               </div>
 
               {isAdmin ? (
-                <select
-                  aria-label={`Role for ${u.displayName}`}
-                  value={u.role}
-                  disabled={busy || u.uid === profile?.uid}
-                  onChange={(e) =>
-                    void updateMemberRole(u.uid, e.target.value as UserRole, u.teamTag)
-                  }
-                  className="studio-input h-8 rounded-lg border px-2.5 text-xs font-medium"
-                >
-                  {Object.entries(ROLE_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-                </select>
+                <div className="flex items-center gap-2">
+                  {roleDrafts[u.uid] ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveRole(u)}
+                        disabled={savingUid === u.uid}
+                        className="studio-btn-accent h-8 rounded-full px-3 text-xs font-medium disabled:opacity-50"
+                      >
+                        {savingUid === u.uid ? "Saving" : "Save"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => discardRoleDraft(u.uid)}
+                        disabled={savingUid === u.uid}
+                        className="h-8 px-1 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : null}
+                  <select
+                    aria-label={`Role for ${u.displayName}`}
+                    value={roleDrafts[u.uid] ?? u.role}
+                    disabled={savingUid === u.uid || u.uid === profile?.uid}
+                    onChange={(e) => {
+                      const next = e.target.value as UserRole;
+                      setTeamMsg(null);
+                      if (next === u.role) discardRoleDraft(u.uid);
+                      else setRoleDrafts((drafts) => ({ ...drafts, [u.uid]: next }));
+                    }}
+                    className="studio-input h-8 rounded-lg border px-2.5 text-xs font-medium"
+                  >
+                    {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => void handleRemoveMember(u)}
+                    disabled={u.uid === profile?.uid}
+                    className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--danger)] disabled:invisible"
+                    aria-label={`Remove ${u.displayName}`}
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                  </button>
+                </div>
               ) : (
                 <span className="studio-raised inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs text-[var(--text-secondary)]">
                   <span
@@ -253,31 +364,57 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
           ))}
         </div>
 
-        {isAdmin && preassignments.length > 0 ? (
-          <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)]">
-            {preassignments.map((p) => (
-              <div
-                key={p.email}
-                className="flex items-center justify-between px-4 py-2.5 text-xs"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-[var(--text-primary)]">
-                    {p.email}
-                  </span>
-                  <span className="studio-raised rounded border px-1.5 py-0.5 capitalize text-[var(--text-secondary)]">
-                    {ROLE_LABELS[p.role]}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void removeRolePreassignment(p.email)}
-                  className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--danger)]"
-                  aria-label={`Remove ${p.email}`}
+        {teamUsers.length > PAGE_SIZE ? (
+          <ShowMoreButton
+            expanded={showAllMembers}
+            hidden={teamUsers.length - PAGE_SIZE}
+            onClick={() => setShowAllMembers((v) => !v)}
+          />
+        ) : null}
+
+        {teamMsg ? (
+          <p role="status" className="text-xs font-medium text-[var(--accent-text)]">
+            {teamMsg}
+          </p>
+        ) : null}
+
+        {isAdmin && pendingInvites.length > 0 ? (
+          <div className="space-y-2">
+            <h3 className="text-xs font-medium text-[var(--text-secondary)]">
+              Added, not signed in yet ({pendingInvites.length})
+            </h3>
+            <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)]">
+              {visibleInvites.map((p) => (
+                <div
+                  key={p.email}
+                  className="flex items-center justify-between px-4 py-2.5 text-xs"
                 >
-                  <Trash2 className="h-4 w-4" strokeWidth={1.5} />
-                </button>
-              </div>
-            ))}
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-[var(--text-primary)]">
+                      {p.email}
+                    </span>
+                    <span className="studio-raised rounded border px-1.5 py-0.5 capitalize text-[var(--text-secondary)]">
+                      {ROLE_LABELS[p.role]}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void removeRolePreassignment(p.email)}
+                    className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--danger)]"
+                    aria-label={`Remove ${p.email}`}
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                  </button>
+                </div>
+              ))}
+            </div>
+            {pendingInvites.length > PAGE_SIZE ? (
+              <ShowMoreButton
+                expanded={showAllInvites}
+                hidden={pendingInvites.length - PAGE_SIZE}
+                onClick={() => setShowAllInvites((v) => !v)}
+              />
+            ) : null}
           </div>
         ) : null}
       </section>
