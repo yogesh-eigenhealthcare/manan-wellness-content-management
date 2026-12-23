@@ -4,16 +4,71 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 
 ---
 
-## [2026-12-18] - Docs
+## [2026-12-18] - Docs, SEO & AI Search
 
 ### 📚 Docs page (`/docs`)
 
-- Added a **Docs** page and sidebar entry, directly below **Web & App Analytics** (renamed from Website & App Analytics).
+- Added a **Docs** page and sidebar entry, directly below **Pipeline Insights**. Renamed **Website & App Analytics** to **Web & App Analytics**.
 - Docs are markdown files in `src/contents/` (sub-folders allowed). Frontmatter is parsed with `gray-matter`: `title`, `description`, `category`, `date`, `tags` and `draft`. Without a title, the first `#` heading or the file name is used. Files and folders starting with `_` or `.` are ignored.
 - Library view with grid and list layouts, search, a category filter and sorting (newest first by default, oldest first, or by title). Opening a doc shows an **On this page** table of contents from its headings, highlighting the current section. The reader renders GitHub-flavoured markdown (tables, task lists, code blocks) with `react-markdown` + `remark-gfm`. Raw HTML is shown as text, not executed. Links to other `.md` files open the matching doc.
 - New team-only routes `/api/docs` and `/api/docs/[...slug]`, protected by a new `requireMember` check (any signed-in manager or member). Slugs are validated so nothing outside `src/contents` can be read.
 - `next.config.ts` bundles `src/contents/**` with those routes (`outputFileTracingIncludes`) so the files are available on Vercel.
 - Added `gray-matter`, `react-markdown` and `remark-gfm` as dependencies, a sample `src/contents/welcome.md`, and tests in `src/lib/server/docs.test.ts`.
+
+### 📝 New docs
+
+- `Manan_Wellness_SEO_AEO_GEO_Plan.md`: SEO, AEO and GEO optimisation plan for mananwellness.com (renamed from `Manan Wellness SEO AEO GEO Plan.md` so the file name has no spaces).
+- `How_SEO_AEO_GEO_Scores_Work.md`: guide to the SEO & AI Search page. Covers how the audit reads the site, how check results and weights become page, site and category scores, every AEO and GEO check with its pass rule, a worked example, and the changes that raise the scores most.
+
+### 🔎 SEO & AI Search page (`/seo`)
+
+- Added an **SEO & AI Search** page and sidebar entry, directly below **Web & App Analytics**. It monitors mananwellness.com only; app.mananwellness.com isn't audited yet.
+- Four scores shown as rings, with change since the previous audit:
+  - **SEO**: can Google find, understand and rank the page?
+  - **AEO** (Answer Engine Optimisation): can snippets, AI Overviews and voice assistants use the page as the answer?
+  - **GEO** (Generative Engine Optimisation): can ChatGPT, Gemini, Perplexity and Claude read, trust and cite the page?
+  - **Overall**: the average of the three.
+- Four tabs:
+  - **Overview**: the scores, a bar for each category, pass/warning/fail counts, and a to-do list ranked by impact (weight × severity × pages affected; failures count double).
+  - **Pages**: every crawled page with its own SEO, AEO and GEO scores and its PageSpeed results. Opening a page lists each check with what was found and how to fix it, plus a link to inspect the URL in Search Console.
+  - **Google Search**: Search Console clicks, impressions, CTR and average position for 7, 30 or 90 days, with a daily trend, change against the previous period, top queries, top pages, question-style queries ("how", "what", "why"…) and a device split.
+  - **AI search**: visits from AI assistants (ChatGPT, Perplexity, Gemini, Copilot, Claude and others, from GA4) by engine and landing page, a table of which AI crawlers are allowed in `robots.txt` and which actually get through, and the `llms.txt` status.
+- **AI visibility prompts** (no paid AI APIs): 17 ready-made prompts in three groups (discovery, brand, topics), each with a note on what to look for in the answer. Each prompt can be copied, or opened directly in ChatGPT, Perplexity or Google AI Mode. Gemini, Claude and Copilot are copy-and-paste only.
+- Managers get **Run audit** and **Refresh search data** buttons, and a setup notice listing any missing server settings.
+
+### 🧪 Site audit (`src/lib/server/seo/`)
+
+- `audit.ts`: reads `robots.txt`, the sitemap (including sitemap indexes) and `llms.txt`, and tests the http → https redirect. Crawls up to 60 sitemap pages as raw HTML (no JavaScript, as most AI crawlers see them), 5 at a time. Requests the homepage with each AI crawler's user agent to catch firewall blocks. Checks up to 150 links (internal links fail on an error or no response; external links only on 404/410) and flags near-duplicate pages.
+- `extract.ts`: pulls page facts with `node-html-parser`: title, description, canonical, robots meta, headings, word count, image alt text, links, JSON-LD types (including `@graph`), author, reviewer, dates, question headings and the length of the answer below each, lists and tables, statistics (including Indian formats such as 1,20,000, lakh and crore), trusted-source citations, brand mentions and the opening paragraph. Readability (Flesch reading ease) is measured on paragraph and list text only, so headings and navigation don't skew it.
+- Pages are classified as home, page, article, listing, contact or legal. AEO and GEO content checks only apply to home, regular pages and articles.
+- `checks.ts`: about 30 page checks and 9 site-wide checks, each with a weight from 1 to 3:
+  - **SEO**: meta tags (title, description, uniqueness, canonical, indexable, language, viewport, social tags), structure (one H1, heading order, clean URLs), content quality (word count, alt text, duplicates, structured data), links (broken, internal), server (status, redirects, response time, HTTPS), speed (performance, Lighthouse SEO and accessibility, LCP, CLS, responsiveness), plus `robots.txt`, sitemap and https-redirect site checks.
+  - **AEO**: structured data (FAQ, Article, medical topic, breadcrumbs, organisation), answer format (question headings, 25–80 word answers, lists or tables, readability) and trust (named author, medical reviewer, dates).
+  - **GEO**: AI crawler access (`robots.txt` rules, live fetch as each bot, `llms.txt`, readable without JavaScript), brand entity (`sameAs` profile links, brand named in the text) and citability (statistics, trusted sources such as WHO, NIMHANS and ICMR, opening summary, freshness within 12 months, sitemap `<lastmod>` coverage).
+- `robots.ts`: `robots.txt` parser following RFC 9309 (groups, longest match, `*` and `$`) and a list of 11 AI crawlers: OAI-SearchBot, ChatGPT-User, GPTBot, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User, ClaudeBot, Google-Extended, Applebot-Extended and Bingbot, each marked as search or training.
+- `score.ts`: pass = 1, warning = 0.5, fail = 0, not applicable is excluded. Page score = weighted percentage. Site score = 70% the average of page scores + 30% site-wide checks. Category scores use the same weighting across all pages.
+- `pagespeed.ts`: Google PageSpeed Insights API v5 (mobile): performance, SEO, accessibility and best-practices scores, lab LCP, CLS and Total Blocking Time, and real-user (CrUX) field data when available. Runs 4 pages at a time within the time budget and reuses results under 45 days old when a run is cut short.
+
+### 🔌 Data sources and sync
+
+- `searchConsole.ts`: Search Console API with the existing analytics service account (added the `webmasters.readonly` scope in `google.ts`). Prefers the `sc-domain:` property and stores daily totals and range summaries. Data is about 3 days behind, so syncs end 3 days ago.
+- `aiReferrals.ts`: GA4 Data API report of sessions whose source matches a known AI assistant, compared with the previous period, using the website GA4 property.
+- `sync.ts`: `syncSeo` writes `seoSearchDaily/{date}`, `seoSearch/{range}`, `seoPages/{id}` (removing pages no longer in the sitemap), `seoAudits/{date}` and `seoStatus/website`. The first search sync loads 180 days; later ones re-read 10 days. Failures are saved as errors on the status document without blocking the other part.
+- New routes:
+  - `/api/seo/sync`: Vercel Cron daily at 02:30 UTC. Search data syncs every day; the audit runs when the last one is more than 6.5 days old. Managers can also call it with `{ part: "audit" | "search" | "all" }`. Runs for up to 300 seconds.
+  - `/api/seo/status`: manager-only setup status and the service account email.
+- New environment variables in `.env.local.example`: `PAGESPEED_API_KEY` (Google Cloud API key restricted to the PageSpeed Insights API), and optional `SEO_SITE_URL` (default `https://mananwellness.com`) and `SEARCH_CONSOLE_SITE`. Uses the existing `GA4_WEBSITE_PROPERTY_ID` for AI visits.
+- Client: `useSeo` hook (live Firestore listeners for status, the last 26 audits, pages, search ranges and daily search data) and `src/lib/seo/api.ts` for the manager buttons.
+
+### ♻️ Shared components
+
+- Moved `BarList` from `WebAnalyticsView.tsx` to `src/components/ui/BarList.tsx` so the SEO page can reuse it.
+
+### 🔒 Firestore rules and tests
+
+- `seoStatus`, `seoAudits`, `seoPages`, `seoSearch` and `seoSearchDaily` are read-only for signed-in users and written only by the server.
+- Added rules tests, and 19 unit tests in `src/lib/server/seo/seo.test.ts` covering `robots.txt` parsing, page extraction, checks, scoring, sitemap parsing, page IDs, Search Console property selection, PageSpeed parsing and AI engine grouping.
+- Added `node-html-parser` as a dependency.
 
 ---
 
