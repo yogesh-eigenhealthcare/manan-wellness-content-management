@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { syncAllAnalytics } from "@/lib/server/analytics/sync";
-import { errorResponseBody, HttpError, isCronRequest, requireManager } from "@/lib/server/requestAuth";
+import { errorResponseBody, HttpError, isCronRequest, requireAdmin } from "@/lib/server/requestAuth";
 import { ANALYTICS_SOURCES, isAnalyticsSource } from "@/types/analytics";
 
 export const runtime = "nodejs";
@@ -16,10 +16,10 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ results });
 }
 
-/** Manager "Refresh now". Body: { source?: AnalyticsSource } */
+/** Admin "Refresh now". Body: { source?: AnalyticsSource } */
 export async function POST(req: NextRequest) {
   try {
-    await requireManager(req);
+    await requireAdmin(req);
     const body = (await req.json().catch(() => ({}))) as { source?: unknown };
     if (body.source !== undefined && !isAnalyticsSource(body.source)) {
       throw new HttpError(400, "Unknown analytics source.");

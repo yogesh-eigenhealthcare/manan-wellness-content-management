@@ -29,7 +29,7 @@ async function main() {
     .filter((arg) => arg.startsWith("--email="))
     .map((arg) => ({
       email: arg.slice("--email=".length).trim().toLowerCase(),
-      teamTag: "Marketing Manager",
+      teamTag: "Admin",
     }));
 
   const configPath = path.resolve(process.cwd(), "scripts/managers.json");
@@ -40,13 +40,13 @@ async function main() {
   const entries = [...(rawConfig.managers || []), ...cliEmails]
     .map((m) => ({
       email: String(m.email || "").trim().toLowerCase(),
-      teamTag: String(m.teamTag || "Marketing Manager").trim(),
+      teamTag: String(m.teamTag || "Admin").trim(),
     }))
     .filter((m) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email));
 
   if (entries.length === 0) {
     console.log(
-      "No manager emails configured yet. Add an email to scripts/managers.json or pass --email=manager@domain.com."
+      "No admin emails configured yet. Add an email to scripts/managers.json or pass --email=manager@domain.com."
     );
     return;
   }
@@ -54,7 +54,7 @@ async function main() {
   for (const entry of entries) {
     await db.collection("rolePreassignments").doc(entry.email).set({
       email: entry.email,
-      role: "manager",
+      role: "admin",
       teamTag: entry.teamTag,
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -67,13 +67,13 @@ async function main() {
 
     for (const userDoc of existingUsers.docs) {
       await userDoc.ref.update({
-        role: "manager",
-        teamTag: entry.teamTag || userDoc.data().teamTag || "Marketing Manager",
+        role: "admin",
+        teamTag: entry.teamTag || userDoc.data().teamTag || "Admin",
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
 
-    console.log(`Seeded manager pre-assignment for: ${entry.email}`);
+    console.log(`Seeded admin pre-assignment for: ${entry.email}`);
   }
 }
 

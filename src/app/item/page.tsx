@@ -69,6 +69,8 @@ function ItemDetailInner() {
         reviewGate2: content.reviewGate2,
         markPosted: content.markPosted,
         updateItemDetails: content.updateItemDetails,
+        uploadScriptFile: content.uploadScriptFile,
+        getScriptFileUrl: content.getScriptFileUrl,
         deleteContentItem: content.deleteContentItem,
         addAuditComment: content.addAuditComment,
       }}

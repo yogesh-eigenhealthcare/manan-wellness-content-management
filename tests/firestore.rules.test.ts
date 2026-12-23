@@ -73,6 +73,18 @@ describe("firestore.rules two-gate approval security", () => {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      for (const [uid, role] of [["approver-1", "approver"], ["creator-1", "creator"]]) {
+        await setDoc(doc(db, "users", uid), {
+          uid,
+          email: `${uid}@manan.com`,
+          displayName: uid,
+          photoURL: "",
+          role,
+          teamTag: "",
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
       await setDoc(doc(db, "users", "member-1"), {
         uid: "member-1",
         email: "member@manan.com",
@@ -225,7 +237,7 @@ describe("firestore.rules two-gate approval security", () => {
     fileBatch.set(doc(memberDb, "contentItems", "long-1", "comments", "comment-1"), {
       authorUid: "member-1",
       authorName: "Animation Team",
-      authorRole: "member",
+      authorRole: "creator",
       actionType: "draft_submit",
       draftVersion: 1,
       timestampLabel: null,
@@ -283,6 +295,126 @@ describe("firestore.rules two-gate approval security", () => {
       })
     );
   });
+  it("limits approvers to comments and review, and creators to content", async () => {
+    const dbFor = (uid: string) =>
+      testEnv.authenticatedContext(uid, { email: `${uid}@manan.com` }).firestore();
+    const creator = dbFor("creator-1");
+    const approver = dbFor("approver-1");
+    const item = () => doc(creator, "contentItems", "r1");
+    const asApprover = () => doc(approver, "contentItems", "r1");
+    const comment = (db: typeof creator, id: string, uid: string, role: string) =>
+      setDoc(doc(db, "contentItems", "r1", "comments", id), {
+        authorUid: uid,
+        authorName: uid,
+        authorRole: role,
+        actionType: "comment",
+        draftVersion: null,
+        timestampLabel: null,
+        body: "note",
+        createdAt: serverTimestamp(),
+      });
+
+    await assertFails(
+      setDoc(doc(approver, "contentItems", "x"), baseContentItem("approver-1"))
+    );
+    await assertSucceeds(setDoc(item(), baseContentItem("creator-1")));
+    await assertSucceeds(updateDoc(item(), { scriptText: "Hook" }));
+    await assertFails(updateDoc(asApprover(), { scriptText: "Changed" }));
+    const script = (db: typeof creator, uid: string) =>
+      setDoc(doc(db, "contentItems", "r1", "scripts", "current"), {
+        fileName: "script.pdf",
+        fileDataUrl: "data:application/pdf;base64,AA==",
+        uploadedByUid: uid,
+        uploadedAt: serverTimestamp(),
+      });
+    await assertSucceeds(script(creator, "creator-1"));
+    await assertFails(script(approver, "approver-1"));
+    await assertSucceeds(getDoc(doc(approver, "contentItems", "r1", "scripts", "current")));
+    await assertSucceeds(updateDoc(item(), { platforms: ["instagram", "youtube"] }));
+    await assertFails(updateDoc(item(), { platforms: ["tiktok"] }));
+    await assertFails(comment(creator, "c1", "creator-1", "creator"));
+    await assertSucceeds(comment(approver, "c2", "approver-1", "approver"));
+    await assertFails(updateDoc(item(), { status: "approved_for_production" }));
+    await assertFails(
+      updateDoc(asApprover(), { status: "approved_for_production", title: "Changed" })
+    );
+    await assertSucceeds(
+      updateDoc(asApprover(), {
+        status: "approved_for_production",
+        gate1ReviewedBy: "approver-1",
+        gate1ReviewedAt: serverTimestamp(),
+        gate1Feedback: "",
+      })
+    );
+    const draft = (status: string, version: number) =>
+      updateDoc(item(), {
+        status,
+        latestDraftUrl: "https://youtu.be/abc",
+        latestDraftVersion: version,
+      });
+    await assertSucceeds(draft("draft_review", 1));
+    await assertSucceeds(updateDoc(asApprover(), { status: "changes_requested" }));
+    await assertFails(draft("draft_review", 2));
+    await assertSucceeds(draft("changes_done", 2));
+    await assertFails(updateDoc(item(), { status: "approved_to_post" }));
+    await assertSucceeds(updateDoc(asApprover(), { status: "approved_to_post" }));
+    await assertFails(deleteDoc(asApprover()));
+    await assertFails(
+      updateDoc(doc(approver, "users", "creator-1"), { role: "approver" })
+    );
+  });
+
+  it("stays within rule limits when every item field is filled", async () => {
+    const dbFor = (uid: string) =>
+      testEnv.authenticatedContext(uid, { email: `${uid}@manan.com` }).firestore();
+    const creator = dbFor("creator-1");
+    const item = () => doc(creator, "contentItems", "full");
+    const by = (uid: string) => ({ updatedByUid: uid, updatedByName: uid });
+
+    await assertSucceeds(
+      setDoc(item(), {
+        ...baseContentItem("creator-1"),
+        ...by("creator-1"),
+        submittedDate: "2026-12-23",
+        isPriority: true,
+        latestDraftKind: null,
+        latestDraftName: null,
+        platforms: ["instagram", "youtube", "linkedin"],
+        scriptFileName: "script.pdf",
+      })
+    );
+    await assertSucceeds(updateDoc(item(), { scriptText: "Hook", ...by("creator-1") }));
+    for (const uid of ["approver-1", "manager-1"]) {
+      await assertSucceeds(
+        updateDoc(doc(dbFor(uid), "contentItems", "full"), {
+          status: uid === "approver-1" ? "approved_for_production" : "in_production",
+          ...(uid === "approver-1"
+            ? { gate1ReviewedBy: uid, gate1ReviewedAt: serverTimestamp(), gate1Feedback: "ok" }
+            : {}),
+          ...by(uid),
+        })
+      );
+    }
+    await assertSucceeds(
+      updateDoc(item(), {
+        status: "draft_review",
+        latestDraftUrl: "https://youtu.be/abc",
+        latestDraftKind: "video",
+        latestDraftVersion: 1,
+        ...by("creator-1"),
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(dbFor("approver-1"), "contentItems", "full"), {
+        status: "changes_requested",
+        gate2ReviewedBy: "approver-1",
+        gate2ReviewedAt: serverTimestamp(),
+        gate2Feedback: "tighten",
+        ...by("approver-1"),
+      })
+    );
+  });
+
   it("lets team members read social insights but keeps tokens and writes server-only", async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();

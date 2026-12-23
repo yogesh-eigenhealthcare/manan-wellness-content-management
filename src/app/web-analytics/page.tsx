@@ -9,7 +9,7 @@ import { shiftDate } from "@/lib/social/insights";
 import type { AnalyticsRangeDays } from "@/types/analytics";
 
 function WebAnalyticsInner() {
-  const { isManager } = useAuth();
+  const { isAdmin } = useAuth();
   const [rangeDays, setRangeDays] = useState<AnalyticsRangeDays>(30);
   // Analytics are complete only for finished days, so ranges end yesterday.
   const endDate = useMemo(() => shiftDate(new Date().toISOString().slice(0, 10), -1), []);
@@ -25,7 +25,7 @@ function WebAnalyticsInner() {
       reviews={data.reviews}
       loading={data.loading}
       error={data.error}
-      isManager={isManager}
+      isAdmin={isAdmin}
       rangeDays={rangeDays}
       onRangeChange={setRangeDays}
       endDate={endDate}

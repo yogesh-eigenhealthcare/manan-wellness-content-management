@@ -1,8 +1,33 @@
-export type UserRole = "manager" | "member";
+export type UserRole = "admin" | "creator" | "approver";
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  admin: "Admin",
+  creator: "Creator",
+  approver: "Approver",
+};
+
+/**
+ * Maps a stored role to a current one. Accounts created before the three-role
+ * model still hold "manager" (now admin) or "member" (now creator).
+ * Must stay aligned with firestore.rules.
+ */
+export function normalizeRole(raw: unknown): UserRole {
+  if (raw === "admin" || raw === "manager") return "admin";
+  if (raw === "approver") return "approver";
+  return "creator";
+}
 
 export type ContentFormat = "reel" | "long_form" | "carousel";
 
 export type EffortLevel = "low" | "high" | "general";
+
+export type PostPlatform = "instagram" | "youtube" | "linkedin";
+
+export const PLATFORM_OPTIONS: { value: PostPlatform; label: string }[] = [
+  { value: "instagram", label: "Instagram" },
+  { value: "youtube", label: "YouTube" },
+  { value: "linkedin", label: "LinkedIn" },
+];
 
 export type DraftKind = "video" | "image" | "pdf";
 
@@ -13,6 +38,7 @@ export type WorkflowStatus =
   | "in_production"
   | "draft_review"
   | "changes_requested"
+  | "changes_done"
   | "approved_to_post"
   | "posted";
 
@@ -63,6 +89,10 @@ export interface ContentItem {
   targetPostDate: string | null;
   submittedDate?: string | null;
   isPriority?: boolean;
+  /** Where the post will be published. */
+  platforms?: PostPlatform[];
+  /** Name of the uploaded script file, stored in the scripts subcollection. */
+  scriptFileName?: string | null;
   latestDraftUrl: string | null;
   latestDraftKind?: DraftKind | null;
   latestDraftName?: string | null;
@@ -139,13 +169,6 @@ export const TOPIC_OPTIONS = [
   "funny meme",
 ] as const;
 
-export const TEAM_ASSIGNEE_OPTIONS = [
-  "animation team",
-  "pragati",
-  "avantika",
-  "content team",
-] as const;
-
 /**
  * Strips honorific "mam" (e.g. "Pragati Mam" -> "Pragati", "pragati mam" -> "pragati")
  * and collapses extra whitespace so team member names stay consistent.
@@ -167,4 +190,22 @@ export function normalizeAssignees(names?: string[] | null): string[] {
     result.push(cleaned);
   }
   return result;
+}
+
+/** Names offered as suggested assignees: signed-in users with the approver role. */
+export function approverNames(users: UserProfile[]): string[] {
+  return normalizeAssignees(
+    users.filter((u) => u.role === "approver").map((u) => u.displayName)
+  ).sort((a, b) => a.localeCompare(b));
+}
+
+/** Assignee filter choices: approvers plus any name already saved on an item. */
+export function assigneeFilterOptions(
+  users: UserProfile[],
+  items: Pick<ContentItem, "assignedTo">[]
+): string[] {
+  return normalizeAssignees([
+    ...approverNames(users),
+    ...items.flatMap((item) => item.assignedTo),
+  ]).sort((a, b) => a.localeCompare(b));
 }

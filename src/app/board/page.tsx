@@ -6,6 +6,7 @@ import { Plus, Search } from "lucide-react";
 import { PipelineBoard } from "@/components/board/PipelineBoard";
 import { AppShell } from "@/components/layout/AppShell";
 import { SubmitIdeaModal } from "@/components/modals/SubmitIdeaModal";
+import { useAuth } from "@/contexts/AuthContext";
 import { useContent } from "@/contexts/ContentContext";
 import { useDebounce } from "@/hooks/useDebounce";
 import {
@@ -15,14 +16,15 @@ import {
 } from "@/lib/date";
 import {
   FORMAT_OPTIONS,
-  TEAM_ASSIGNEE_OPTIONS,
   TOPIC_OPTIONS,
+  assigneeFilterOptions,
   type ContentFormat,
 } from "@/types/content";
 
 export default function BoardPage() {
   const router = useRouter();
   const content = useContent();
+  const { canCreate, teamUsers } = useAuth();
 
   const [boardSearch, setBoardSearch] = useState("");
   const [boardFormat, setBoardFormat] = useState<"all" | ContentFormat>("all");
@@ -89,6 +91,7 @@ export default function BoardPage() {
               />
               <span>Show parked</span>
             </label>
+            {canCreate ? (
             <button
               type="button"
               onClick={() => setSubmitOpen(true)}
@@ -97,6 +100,7 @@ export default function BoardPage() {
               <Plus className="h-4 w-4" strokeWidth={1.75} />
               <span>New idea</span>
             </button>
+            ) : null}
           </div>
         </div>
 
@@ -155,7 +159,7 @@ export default function BoardPage() {
               className="studio-input h-9 rounded-xl border px-3 text-sm capitalize"
             >
               <option value="all">All assignees</option>
-              {TEAM_ASSIGNEE_OPTIONS.map((a) => (
+              {assigneeFilterOptions(teamUsers, content.items).map((a) => (
                 <option key={a} value={a}>
                   {a}
                 </option>

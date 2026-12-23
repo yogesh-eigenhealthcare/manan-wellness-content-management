@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import { normalizeRole } from "../../types/content";
 import { adminAuth, adminDb } from "./firebaseAdmin";
 
 export class HttpError extends Error {
@@ -8,7 +9,7 @@ export class HttpError extends Error {
   }
 }
 
-export interface ManagerIdentity {
+export interface AdminIdentity {
   uid: string;
   name: string;
 }
@@ -19,8 +20,8 @@ function bearer(req: NextRequest): string | null {
   return m ? m[1].trim() : null;
 }
 
-/** Verifies the Firebase ID token and that the caller has the manager role. */
-export async function requireManager(req: NextRequest): Promise<ManagerIdentity> {
+/** Verifies the Firebase ID token and that the caller has the admin role. */
+export async function requireAdmin(req: NextRequest): Promise<AdminIdentity> {
   const token = bearer(req);
   if (!token) throw new HttpError(401, "Sign in required.");
   let decoded;
@@ -31,15 +32,15 @@ export async function requireManager(req: NextRequest): Promise<ManagerIdentity>
   }
   const snap = await adminDb().collection("users").doc(decoded.uid).get();
   const data = snap.data();
-  if (!data || data.role !== "manager") {
-    throw new HttpError(403, "Only managers can manage connected social accounts.");
+  if (!data || normalizeRole(data.role) !== "admin") {
+    throw new HttpError(403, "Only admins can do this.");
   }
-  const name = String(data.displayName || data.email || decoded.email || "Manager").slice(0, 100);
+  const name = String(data.displayName || data.email || decoded.email || "Admin").slice(0, 100);
   return { uid: decoded.uid, name };
 }
 
 /**
- * Any signed-in team member (manager or member) with a profile in `users`.
+ * Any signed-in team member (admin, creator or approver) with a profile in `users`.
  * Used for read-only, team-internal content such as the Docs page.
  */
 export async function requireMember(req: NextRequest): Promise<{ uid: string }> {
@@ -53,7 +54,7 @@ export async function requireMember(req: NextRequest): Promise<{ uid: string }> 
   }
   const snap = await adminDb().collection("users").doc(decoded.uid).get();
   const role = snap.data()?.role;
-  if (role !== "manager" && role !== "member") {
+  if (!["admin", "creator", "approver", "manager", "member"].includes(role)) {
     throw new HttpError(403, "Only team members can read the docs.");
   }
   return { uid: decoded.uid };

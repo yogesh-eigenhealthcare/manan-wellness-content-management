@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { syncAll } from "@/lib/server/social/sync";
-import { errorResponseBody, HttpError, isCronRequest, requireManager } from "@/lib/server/requestAuth";
+import { errorResponseBody, HttpError, isCronRequest, requireAdmin } from "@/lib/server/requestAuth";
 import { isSocialPlatform, SOCIAL_PLATFORMS } from "@/types/social";
 
 export const runtime = "nodejs";
@@ -16,10 +16,10 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ results });
 }
 
-/** Manager "Refresh now". Body: { platform?: SocialPlatform } */
+/** Admin "Refresh now". Body: { platform?: SocialPlatform } */
 export async function POST(req: NextRequest) {
   try {
-    await requireManager(req);
+    await requireAdmin(req);
     const body = (await req.json().catch(() => ({}))) as { platform?: unknown };
     if (body.platform !== undefined && !isSocialPlatform(body.platform)) {
       throw new HttpError(400, "Unknown platform.");

@@ -150,3 +150,23 @@ export function validateDraftMutualExclusion(
   }
   return { ok: true, mode: hasVideo ? "video" : "file" };
 }
+
+export interface PreparedScriptFile {
+  fileDataUrl: string;
+  fileName: string;
+}
+
+export const SCRIPT_FILE_ACCEPT = ".pdf,.doc,.docx,.txt";
+
+/** Validates a script document small enough to keep in Firestore. */
+export async function prepareScriptFile(file: File): Promise<PreparedScriptFile> {
+  const fileName = (file.name || "script").trim().slice(-200);
+  if (!/\.(pdf|docx?|txt)$/i.test(fileName)) {
+    throw new Error("Upload a PDF, Word (.doc, .docx) or text (.txt) file.");
+  }
+  const fileDataUrl = await readAsDataUrl(file);
+  if (fileDataUrl.length > MAX_DRAFT_DATA_URL_LENGTH) {
+    throw new Error("Script file is larger than 650 KB. Use a smaller file.");
+  }
+  return { fileDataUrl, fileName };
+}

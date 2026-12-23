@@ -571,13 +571,13 @@ function SearchTab({
   daily,
   status,
   setup,
-  isManager,
+  isAdmin,
 }: {
   range: SeoSearchRange | null;
   daily: SearchDaily[];
   status: SeoStatus | null;
   setup: SeoSetupStatus | null;
-  isManager: boolean;
+  isAdmin: boolean;
 }) {
   const series = useMemo(() => {
     if (!range?.startDate) return [];
@@ -596,14 +596,14 @@ function SearchTab({
         <ScanSearch className="mx-auto h-6 w-6 text-[var(--text-muted)]" strokeWidth={1.5} />
         <p className="text-sm font-semibold text-[var(--text-primary)]">No Google Search data yet.</p>
         <p className="mx-auto max-w-lg text-xs text-[var(--text-muted)]">
-          {isManager ? (
+          {isAdmin ? (
             <>
               Add {setup?.serviceAccountEmail ? <code className="font-mono-meta">{setup.serviceAccountEmail}</code> : "the analytics service account"} as
               a user in Search Console (Settings → Users and permissions → Restricted is enough), enable the Search
               Console API in Google Cloud, then press Refresh search data.
             </>
           ) : (
-            "Ask a manager to connect Search Console."
+            "Ask an admin to connect Search Console."
           )}
         </p>
         {status?.lastSearchError ? <p className="text-xs text-[var(--danger)]">{status.lastSearchError}</p> : null}
@@ -839,25 +839,25 @@ interface SeoViewProps {
   daily: SearchDaily[];
   loading: boolean;
   error: string | null;
-  isManager: boolean;
+  isAdmin: boolean;
   rangeDays: SeoRangeDays;
   onRangeChange: (days: SeoRangeDays) => void;
 }
 
 const RANGE_LABELS: Record<SeoRangeDays, string> = { 7: "Last 7 days", 30: "Last 30 days", 90: "Last 90 days" };
 
-export function SeoView({ status, audits, pages, ranges, daily, loading, error, isManager, rangeDays, onRangeChange }: SeoViewProps) {
+export function SeoView({ status, audits, pages, ranges, daily, loading, error, isAdmin, rangeDays, onRangeChange }: SeoViewProps) {
   const [tab, setTab] = useState<Tab>("overview");
   const [busy, setBusy] = useState<"audit" | "search" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [setup, setSetup] = useState<SeoSetupStatus | null>(null);
 
   useEffect(() => {
-    if (!isManager) return;
+    if (!isAdmin) return;
     fetchSeoSetupStatus()
       .then(setSetup)
       .catch(() => setSetup(null));
-  }, [isManager]);
+  }, [isAdmin]);
 
   const latest = audits[0];
   const range = ranges.find((r) => r.rangeDays === rangeDays) ?? null;
@@ -909,7 +909,7 @@ export function SeoView({ status, audits, pages, ranges, daily, loading, error, 
               ))}
             </select>
           ) : null}
-          {isManager ? (
+          {isAdmin ? (
             <>
               <button
                 type="button"
@@ -965,7 +965,7 @@ export function SeoView({ status, audits, pages, ranges, daily, loading, error, 
           Last search sync {status.lastSearchStatus === "partial" ? "partly failed" : "failed"}: {status.lastSearchError}
         </Notice>
       ) : null}
-      {isManager && (setup?.missing.length ?? 0) > 0 && (tab === "search" || tab === "ai" || tab === "overview") ? (
+      {isAdmin && (setup?.missing.length ?? 0) > 0 && (tab === "search" || tab === "ai" || tab === "overview") ? (
         <Notice tone="info">Not set up yet: {setup?.missing.join(" · ")}. Add these in Vercel environment variables.</Notice>
       ) : null}
 
@@ -976,9 +976,9 @@ export function SeoView({ status, audits, pages, ranges, daily, loading, error, 
           <ScanSearch className="mx-auto h-6 w-6 text-[var(--text-muted)]" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-[var(--text-primary)]">No audit yet.</p>
           <p className="mx-auto max-w-md text-xs text-[var(--text-muted)]">
-            {isManager
+            {isAdmin
               ? "Run the first audit to score every page in the sitemap. After that it runs automatically each week."
-              : "A manager needs to run the first audit."}
+              : "An admin needs to run the first audit."}
           </p>
         </div>
       ) : tab === "overview" ? (
@@ -986,7 +986,7 @@ export function SeoView({ status, audits, pages, ranges, daily, loading, error, 
       ) : tab === "pages" ? (
         <PagesTab pages={pages} scSite={status?.searchConsoleSite ?? `sc-domain:${new URL(siteUrl).hostname}`} />
       ) : tab === "search" ? (
-        <SearchTab range={range} daily={daily} status={status} setup={setup} isManager={isManager} />
+        <SearchTab range={range} daily={daily} status={status} setup={setup} isAdmin={isAdmin} />
       ) : (
         <AiTab audit={latest} range={range} siteUrl={siteUrl} />
       )}

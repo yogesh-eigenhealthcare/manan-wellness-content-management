@@ -6,7 +6,7 @@ import { AnalyticsSourcesSection } from "@/components/analytics/AnalyticsSources
 import { ConnectedAccountsSection } from "@/components/social/ConnectedAccountsSection";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme, type ThemePreference } from "@/contexts/ThemeContext";
-import type { HashtagPreset, UserRole } from "@/types/content";
+import { ROLE_LABELS, type HashtagPreset, type UserRole } from "@/types/content";
 
 interface SettingsViewProps {
   hashtagPresets: HashtagPreset[];
@@ -18,15 +18,15 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
     profile,
     teamUsers,
     preassignments,
-    isManager,
+    isAdmin,
     updateMemberRole,
     saveRolePreassignment,
     removeRolePreassignment,
   } = useAuth();
 
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<UserRole>("manager");
-  const [teamTag, setTeamTag] = useState("Marketing Manager");
+  const [role, setRole] = useState<UserRole>("creator");
+  const [teamTag, setTeamTag] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -130,20 +130,20 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
         </fieldset>
       </section>
 
-      {/* Team Roles & Manager Access */}
+      {/* Team roles and access */}
       <section className="studio-surface space-y-4 rounded-2xl border p-5">
         <div>
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
             Team roles and permissions
           </h2>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Everyone can sign in and submit drafts; only Managers approve pending ideas and final reviews.
+            Creators submit ideas, scripts and videos. Approvers comment and approve. Admins can do both and manage roles.
           </p>
         </div>
 
-        {!isManager ? (
+        {!isAdmin ? (
           <div className="studio-raised rounded-xl border px-4 py-3 text-xs text-[var(--text-secondary)]">
-            Signed in as a Team member. To pre-seed the initial Manager email, add it to{" "}
+            Only an admin can change roles. To set up the first admin, add the email to{" "}
             <code className="font-mono-meta">scripts/managers.json</code> and run{" "}
             <code className="font-mono-meta">npm run seed:managers</code>.
           </div>
@@ -163,7 +163,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                 spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="manager@mananwellness.com"
+                placeholder="name@mananwellness.com"
                 className="studio-input h-9 sm:col-span-2 rounded-xl border px-3 text-sm"
               />
               <select
@@ -172,8 +172,11 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="studio-input h-9 rounded-xl border px-2.5 text-sm"
               >
-                <option value="manager">Manager</option>
-                <option value="member">Member</option>
+                {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
               <button
                 type="submit"
@@ -218,7 +221,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                 </div>
               </div>
 
-              {isManager ? (
+              {isAdmin ? (
                 <select
                   aria-label={`Role for ${u.displayName}`}
                   value={u.role}
@@ -228,8 +231,11 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                   }
                   className="studio-input h-8 rounded-lg border px-2.5 text-xs font-medium"
                 >
-                  <option value="manager">Manager</option>
-                  <option value="member">Team member</option>
+                  {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
                 </select>
               ) : (
                 <span className="studio-raised inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs text-[var(--text-secondary)]">
@@ -237,17 +243,17 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                     className="inline-block h-1.5 w-1.5 rounded-full"
                     style={{
                       backgroundColor:
-                        u.role === "manager" ? "var(--accent)" : "var(--text-muted)",
+                        u.role === "admin" ? "var(--accent)" : "var(--text-muted)",
                     }}
                   />
-                  {u.role === "manager" ? "Manager" : "Member"}
+                  {ROLE_LABELS[u.role]}
                 </span>
               )}
             </div>
           ))}
         </div>
 
-        {isManager && preassignments.length > 0 ? (
+        {isAdmin && preassignments.length > 0 ? (
           <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)]">
             {preassignments.map((p) => (
               <div
@@ -259,7 +265,7 @@ export function SettingsView({ hashtagPresets }: SettingsViewProps) {
                     {p.email}
                   </span>
                   <span className="studio-raised rounded border px-1.5 py-0.5 capitalize text-[var(--text-secondary)]">
-                    {p.role}
+                    {ROLE_LABELS[p.role]}
                   </span>
                 </div>
                 <button

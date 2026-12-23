@@ -1,7 +1,7 @@
 import { FieldValue } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { adminDb } from "@/lib/server/firebaseAdmin";
-import { errorResponseBody, HttpError, requireManager } from "@/lib/server/requestAuth";
+import { errorResponseBody, HttpError, requireAdmin } from "@/lib/server/requestAuth";
 import { purgePlatformData, saveTokens } from "@/lib/server/social/store";
 import { syncPlatform } from "@/lib/server/social/sync";
 import { resolveYouTubeChannelId, youtubeAdapter } from "@/lib/server/social/youtube";
@@ -18,7 +18,7 @@ export const maxDuration = 60;
  */
 export async function POST(req: NextRequest) {
   try {
-    const manager = await requireManager(req);
+    const manager = await requireAdmin(req);
     if (!process.env.YOUTUBE_API_KEY?.trim()) {
       throw new HttpError(503, "YOUTUBE_API_KEY is not set on the server yet.");
     }

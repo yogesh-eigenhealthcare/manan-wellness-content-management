@@ -1,5 +1,6 @@
 "use client";
 
+import { ROLE_LABELS } from "@/types/content";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,7 +29,7 @@ import { isGate1Pending, isGate2Pending } from "@/lib/workflow";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, profile, loading: authLoading, isManager, signOut } = useAuth();
+  const { user, profile, loading: authLoading, role, isAdmin, signOut } = useAuth();
   const content = useContent();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -169,7 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="min-w-0">
             <div className="text-sm font-semibold text-[var(--text-primary)]">Manan Wellness</div>
             <div className="mt-0.5 text-xs text-[var(--text-muted)]">
-              {isManager ? "Manager" : "Team member"}
+              {role ? ROLE_LABELS[role] : ""}
             </div>
           </div>
         </div>
@@ -322,10 +323,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <span
                     className="inline-block h-1.5 w-1.5 rounded-full"
                     style={{
-                      backgroundColor: isManager ? "var(--positive)" : "var(--accent)",
+                      backgroundColor: isAdmin ? "var(--positive)" : "var(--accent)",
                     }}
                   />
-                  {isManager ? "Manager" : "Team member"}
+                  {role ? ROLE_LABELS[role] : ""}
                 </span>
               </div>
 
@@ -390,7 +391,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ) : null}
 
         {/* Fluid Content Canvas */}
-        <main className="mx-auto w-full min-w-0 max-w-[1520px] flex-1 p-4 sm:p-6 xl:p-8">
+        <main className="w-full min-w-0 flex-1 p-3 sm:p-4">
           {children}
         </main>
       </div>

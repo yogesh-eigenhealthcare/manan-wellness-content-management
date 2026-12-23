@@ -10,7 +10,7 @@ import { shiftDate, type SocialRangeDays } from "@/lib/social/insights";
 
 function SocialInsightsInner() {
   const content = useContent();
-  const { isManager } = useAuth();
+  const { isAdmin } = useAuth();
   const [rangeDays, setRangeDays] = useState<SocialRangeDays>(30);
   const endDate = useMemo(() => new Date().toISOString().slice(0, 10), []);
   // Load the current range plus the previous one for period-over-period change.
@@ -25,7 +25,7 @@ function SocialInsightsInner() {
       loading={social.loading}
       error={social.error}
       contentItems={content.items}
-      isManager={isManager}
+      isAdmin={isAdmin}
       rangeDays={rangeDays}
       onRangeChange={setRangeDays}
       endDate={endDate}
