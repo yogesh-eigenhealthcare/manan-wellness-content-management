@@ -2,10 +2,11 @@ import { ChevronRight } from "lucide-react";
 import { STATUS_META } from "@/lib/workflow";
 
 const metrics = [
-  { status: "idea_pending", label: "Idea pending", page: "board" },
-  { status: "in_production", label: "Approved and in production", page: "board" },
-  { status: "draft_review", label: "Final review", page: "board" },
+  { status: "idea_pending", label: "Idea", page: "board" },
+  { status: "in_production", label: "Approved idea", page: "board" },
+  { status: "draft_review", label: "Content for review", page: "board" },
   { status: "changes_requested", label: "Changes requested", page: "board" },
+  { status: "changes_done", label: "Changes done", page: "board" },
   { status: "approved_to_post", label: "Ready & posted", page: "content" },
 ] as const;
 
@@ -19,7 +20,7 @@ interface WorkflowMetricCardsProps {
 
 export function WorkflowMetricCards({ counts, details, onNavigate }: WorkflowMetricCardsProps) {
   return (
-    <ul aria-label="Workflow metrics" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+    <ul aria-label="Workflow metrics" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
       {metrics.map(({ status, label, page }) => {
         const detail = details?.[status];
         const cardClass = `studio-tone ${STATUS_META[status].toneClass} flex h-full w-full flex-col items-start rounded-xl border p-3 text-left sm:p-4`;

@@ -33,7 +33,7 @@ interface SocialInsightsViewProps {
   loading: boolean;
   error: string | null;
   contentItems: ContentItem[];
-  isManager: boolean;
+  isAdmin: boolean;
   rangeDays: SocialRangeDays;
   onRangeChange: (days: SocialRangeDays) => void;
   /** Last full day included (YYYY-MM-DD). */
@@ -47,7 +47,7 @@ export function SocialInsightsView({
   loading,
   error,
   contentItems,
-  isManager,
+  isAdmin,
   rangeDays,
   onRangeChange,
   endDate,
@@ -143,7 +143,7 @@ export function SocialInsightsView({
             </option>
           ))}
         </select>
-        {isManager && connected.length > 0 ? (
+        {isAdmin && connected.length > 0 ? (
           <button
             type="button"
             onClick={handleRefresh}
@@ -207,11 +207,11 @@ export function SocialInsightsView({
         {platformLabel ? `${platformLabel} is not connected yet.` : "No social accounts are connected yet."}
       </p>
       <p className="mx-auto max-w-md text-xs text-[var(--text-muted)]">
-        {isManager
+        {isAdmin
           ? "Connect accounts in Settings. Numbers appear here after the first sync."
-          : "Ask a manager to connect the accounts in Settings."}
+          : "Ask an admin to connect the accounts in Settings."}
       </p>
-      {isManager ? (
+      {isAdmin ? (
         <Link
           href="/settings#connected-accounts"
           className="studio-btn-accent inline-flex h-9 items-center rounded-full px-4 text-sm font-medium"
@@ -258,7 +258,7 @@ export function SocialInsightsView({
           className="studio-raised rounded-xl border px-4 py-3 text-xs text-[var(--danger)]"
         >
           {SOCIAL_PLATFORM_LABELS[a.platform]} sync failed: {a.lastError}
-          {isManager ? " Reconnect it in Settings if this keeps happening." : ""}
+          {isAdmin ? " Reconnect it in Settings if this keeps happening." : ""}
         </p>
       ))}
 

@@ -52,7 +52,7 @@ interface WebAnalyticsViewProps {
   reviews: PlayReview[];
   loading: boolean;
   error: string | null;
-  isManager: boolean;
+  isAdmin: boolean;
   rangeDays: AnalyticsRangeDays;
   onRangeChange: (days: AnalyticsRangeDays) => void;
   /** Last full day included (YYYY-MM-DD). */
@@ -73,7 +73,7 @@ function ExternalA({ href, children }: { href: string; children: React.ReactNode
   );
 }
 
-function SetupCard({ source, isManager }: { source: AnalyticsSource; isManager: boolean }) {
+function SetupCard({ source, isAdmin }: { source: AnalyticsSource; isAdmin: boolean }) {
   return (
     <div className="studio-surface space-y-3 rounded-2xl border p-10 text-center">
       <Link2 className="mx-auto h-6 w-6 text-[var(--text-muted)]" strokeWidth={1.5} />
@@ -81,11 +81,11 @@ function SetupCard({ source, isManager }: { source: AnalyticsSource; isManager: 
         No {ANALYTICS_SOURCE_LABELS[source]} data yet.
       </p>
       <p className="mx-auto max-w-md text-xs text-[var(--text-muted)]">
-        {isManager
+        {isAdmin
           ? "Finish the setup in Settings. Numbers appear here after the first sync."
-          : "Ask a manager to finish the analytics setup in Settings."}
+          : "Ask an admin to finish the analytics setup in Settings."}
       </p>
-      {isManager ? (
+      {isAdmin ? (
         <Link
           href="/settings#analytics-sources"
           className="studio-btn-accent inline-flex h-9 items-center rounded-full px-4 text-sm font-medium"
@@ -106,7 +106,7 @@ function WebSourceTab({
   status,
   rangeDays,
   endDate,
-  isManager,
+  isAdmin,
 }: {
   source: "website" | "app";
   daily: AnalyticsDaily[];
@@ -114,7 +114,7 @@ function WebSourceTab({
   status: AnalyticsSourceStatus | undefined;
   rangeDays: AnalyticsRangeDays;
   endDate: string;
-  isManager: boolean;
+  isAdmin: boolean;
 }) {
   const s = useMemo(
     () => summarizeWeb({ source, daily, breakdown, rangeDays, endDate }),
@@ -123,7 +123,7 @@ function WebSourceTab({
   const ids = ANALYTICS_PUBLIC_IDS[source];
   const clarityLatest = status?.clarityLatest ?? null;
 
-  if (!s.hasData && !clarityLatest) return <SetupCard source={source} isManager={isManager} />;
+  if (!s.hasData && !clarityLatest) return <SetupCard source={source} isAdmin={isAdmin} />;
 
   const trendLines: TrendLine[] =
     source === "app" && s.platforms.length > 0
@@ -299,17 +299,17 @@ function PlayStoreTab({
   status,
   rangeDays,
   endDate,
-  isManager,
+  isAdmin,
 }: {
   daily: AnalyticsDaily[];
   reviews: PlayReview[];
   status: AnalyticsSourceStatus | undefined;
   rangeDays: AnalyticsRangeDays;
   endDate: string;
-  isManager: boolean;
+  isAdmin: boolean;
 }) {
   const s = useMemo(() => summarizePlay({ daily, rangeDays, endDate }), [daily, rangeDays, endDate]);
-  if (!s.hasData && reviews.length === 0) return <SetupCard source="playstore" isManager={isManager} />;
+  if (!s.hasData && reviews.length === 0) return <SetupCard source="playstore" isAdmin={isAdmin} />;
   const pkg = status?.packageName ?? null;
   const rateValue = (v: number | null) => (v === null ? "–" : String(v));
 
@@ -478,7 +478,7 @@ export function WebAnalyticsView({
   reviews,
   loading,
   error,
-  isManager,
+  isAdmin,
   rangeDays,
   onRangeChange,
   endDate,
@@ -536,7 +536,7 @@ export function WebAnalyticsView({
               </option>
             ))}
           </select>
-          {isManager ? (
+          {isAdmin ? (
             <button
               type="button"
               onClick={handleRefresh}
@@ -599,7 +599,7 @@ export function WebAnalyticsView({
           status={status}
           rangeDays={rangeDays}
           endDate={endDate}
-          isManager={isManager}
+          isAdmin={isAdmin}
         />
       ) : (
         <WebSourceTab
@@ -610,7 +610,7 @@ export function WebAnalyticsView({
           status={status}
           rangeDays={rangeDays}
           endDate={endDate}
-          isManager={isManager}
+          isAdmin={isAdmin}
         />
       )}
     </div>

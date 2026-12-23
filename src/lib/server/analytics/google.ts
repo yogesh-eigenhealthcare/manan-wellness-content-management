@@ -35,7 +35,7 @@ export function googleAuth(): GoogleAuth {
   return cachedAuth;
 }
 
-/** Email managers must grant access to in GA4 and Play Console. */
+/** Email admins must grant access to in GA4 and Play Console. */
 export async function serviceAccountEmail(): Promise<string | null> {
   try {
     const creds = await googleAuth().getCredentials();

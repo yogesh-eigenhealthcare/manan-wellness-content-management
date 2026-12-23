@@ -5,12 +5,10 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { SubmitIdeaModal } from "@/components/modals/SubmitIdeaModal";
 import { DashboardView } from "@/components/views/DashboardView";
-import { useAuth } from "@/contexts/AuthContext";
 import { useContent } from "@/contexts/ContentContext";
 
 function DashboardPageContent() {
   const router = useRouter();
-  const { isManager } = useAuth();
   const content = useContent();
   const [submitOpen, setSubmitOpen] = useState(false);
 
@@ -23,7 +21,6 @@ function DashboardPageContent() {
       ) : (
         <DashboardView
           items={content.items}
-          isManager={isManager}
           onNewIdea={() => setSubmitOpen(true)}
           onNavigate={(target) => router.push(`/${target}`)}
           onSelectItem={(it) => router.push(`/item?id=${it.id}&from=dashboard`)}

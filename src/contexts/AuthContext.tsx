@@ -26,7 +26,12 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { auth, db, initClientAnalytics } from "@/lib/firebase";
-import type { RolePreassignment, UserProfile, UserRole } from "@/types/content";
+import {
+  normalizeRole,
+  type RolePreassignment,
+  type UserProfile,
+  type UserRole,
+} from "@/types/content";
 
 interface AuthContextValue {
   user: User | null;
@@ -34,7 +39,12 @@ interface AuthContextValue {
   teamUsers: UserProfile[];
   preassignments: RolePreassignment[];
   loading: boolean;
-  isManager: boolean;
+  role: UserRole | null;
+  isAdmin: boolean;
+  /** Admin or creator: submit ideas, edit scripts, upload drafts, publish. */
+  canCreate: boolean;
+  /** Admin or approver: comment, approve, request changes. */
+  canReview: boolean;
   authError: string | null;
   clearAuthError: () => void;
   signInWithGoogle: () => Promise<void>;
@@ -126,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const existingSnap = await getDoc(userRef);
         if (!existingSnap.exists()) {
-          let assignedRole: UserRole = "member";
+          let assignedRole: UserRole = "creator";
           let assignedTag = "";
           const email = firebaseUser.email ? normalizeEmail(firebaseUser.email) : "";
 
@@ -135,15 +145,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               const preSnap = await getDoc(doc(db, "rolePreassignments", email));
               if (preSnap.exists()) {
                 const preData = preSnap.data() as Partial<RolePreassignment>;
-                if (preData.role === "manager") {
-                  assignedRole = "manager";
-                }
+                assignedRole = normalizeRole(preData.role);
                 if (typeof preData.teamTag === "string") {
                   assignedTag = preData.teamTag;
                 }
               }
             } catch {
-              // No preassignment found or unreadable; safely default to member
+              // No preassignment found or unreadable; safely default to creator
             }
           }
 
@@ -167,7 +175,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       unsubProfile = onSnapshot(userRef, (snap) => {
         if (snap.exists()) {
-          setProfile(snap.data() as UserProfile);
+          const data = snap.data() as UserProfile;
+          setProfile({ ...data, role: normalizeRole(data.role) });
         }
         setLoading(false);
       });
@@ -175,7 +184,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unsubTeam = onSnapshot(
         query(collection(db, "users"), orderBy("displayName", "asc")),
         (snap) => {
-          setTeamUsers(snap.docs.map((d) => d.data() as UserProfile));
+          setTeamUsers(
+            snap.docs.map((d) => {
+              const data = d.data() as UserProfile;
+              return { ...data, role: normalizeRole(data.role) };
+            })
+          );
         }
       );
     });
@@ -187,21 +201,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const isManager = profile?.role === "manager";
+  const role = profile?.role ?? null;
+  const isAdmin = role === "admin";
+  const canCreate = isAdmin || role === "creator";
+  const canReview = isAdmin || role === "approver";
 
   useEffect(() => {
-    if (!isManager) {
+    if (!isAdmin) {
       setPreassignments([]);
       return;
     }
     const unsub = onSnapshot(
       query(collection(db, "rolePreassignments"), orderBy("email", "asc")),
       (snap) => {
-        setPreassignments(snap.docs.map((d) => d.data() as RolePreassignment));
+        setPreassignments(
+          snap.docs.map((d) => {
+            const data = d.data() as RolePreassignment;
+            return { ...data, role: normalizeRole(data.role) };
+          })
+        );
       }
     );
     return () => unsub();
-  }, [isManager]);
+  }, [isAdmin]);
 
   const signInWithGoogle = async () => {
     setAuthError(null);
@@ -342,8 +364,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: UserRole,
     teamTag?: string
   ) => {
-    if (!isManager) {
-      throw new Error("Only the Marketing Manager can update team roles.");
+    if (!isAdmin) {
+      throw new Error("Only an admin can update team roles.");
     }
     const payload: Record<string, unknown> = {
       role,
@@ -360,8 +382,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     role: UserRole,
     teamTag: string
   ) => {
-    if (!isManager) {
-      throw new Error("Only the Marketing Manager can pre-assign roles.");
+    if (!isAdmin) {
+      throw new Error("Only an admin can pre-assign roles.");
     }
     const normalized = normalizeEmail(email);
     await setDoc(doc(db, "rolePreassignments", normalized), {
@@ -373,8 +395,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeRolePreassignment = async (email: string) => {
-    if (!isManager) {
-      throw new Error("Only the Marketing Manager can remove pre-assignments.");
+    if (!isAdmin) {
+      throw new Error("Only an admin can remove pre-assignments.");
     }
     const normalized = normalizeEmail(email);
     await deleteDoc(doc(db, "rolePreassignments", normalized));
@@ -388,7 +410,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         teamUsers,
         preassignments,
         loading,
-        isManager,
+        role,
+        isAdmin,
+        canCreate,
+        canReview,
         authError,
         clearAuthError: () => setAuthError(null),
         signInWithGoogle,

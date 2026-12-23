@@ -12,9 +12,9 @@ export interface StatusMeta {
 export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
   idea_pending: {
     value: "idea_pending",
-    label: "Idea pending approval",
-    shortLabel: "Idea pending",
-    description: "Waiting for Marketing Manager to approve this reference idea.",
+    label: "Idea",
+    shortLabel: "Idea",
+    description: "Waiting for an approver to approve this reference idea.",
     stage: "gate1",
     toneClass: "tone-cream",
   },
@@ -22,15 +22,15 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
     value: "idea_rejected",
     label: "Idea parked",
     shortLabel: "Parked",
-    description: "Declined at idea review. Team can revise notes and re-submit.",
+    description: "Declined at idea review. A creator can revise and re-submit.",
     stage: "gate1",
     toneClass: "tone-rose",
   },
   approved_for_production: {
     value: "approved_for_production",
-    label: "Approved to recreate",
-    shortLabel: "To recreate",
-    description: "Manager approved the idea. Ready for script and production.",
+    label: "Approved idea",
+    shortLabel: "Approved idea",
+    description: "Idea approved. Ready for script and production.",
     stage: "production",
     toneClass: "tone-sky",
   },
@@ -44,25 +44,33 @@ export const STATUS_META: Record<WorkflowStatus, StatusMeta> = {
   },
   draft_review: {
     value: "draft_review",
-    label: "Final video review",
-    shortLabel: "Final review",
-    description: "Draft submitted. Waiting for Manager approval before posting.",
+    label: "Content for review",
+    shortLabel: "For review",
+    description: "Draft submitted. Waiting for approval before posting.",
     stage: "gate2",
     toneClass: "tone-lavender",
   },
   changes_requested: {
     value: "changes_requested",
     label: "Changes requested",
-    shortLabel: "Rework",
-    description: "Manager left suggestions on the draft. Submit a revised version.",
+    shortLabel: "Changes requested",
+    description: "Feedback left on the draft. Submit a revised version.",
     stage: "gate2",
     toneClass: "tone-rose",
   },
+  changes_done: {
+    value: "changes_done",
+    label: "Changes done",
+    shortLabel: "Changes done",
+    description: "Revised draft submitted. Waiting for approval.",
+    stage: "gate2",
+    toneClass: "tone-lavender",
+  },
   approved_to_post: {
     value: "approved_to_post",
-    label: "Approved to post",
+    label: "Ready to post",
     shortLabel: "Ready to post",
-    description: "Manager approved the final cut. Ready to publish.",
+    description: "Final cut approved. Ready to publish.",
     stage: "publishing",
     toneClass: "tone-mint",
   },
@@ -82,46 +90,56 @@ export const WORKFLOW_ORDER: WorkflowStatus[] = [
   "in_production",
   "draft_review",
   "changes_requested",
+  "changes_done",
   "approved_to_post",
   "posted",
   "idea_rejected",
 ];
 
 /**
- * Transitions any authenticated team member is permitted to execute.
- * Must stay strictly aligned with firestore.rules.
+ * Transitions per role. Must stay strictly aligned with firestore.rules.
  */
-export const MEMBER_TRANSITIONS: Record<WorkflowStatus, WorkflowStatus[]> = {
+export const CREATOR_TRANSITIONS: Record<WorkflowStatus, WorkflowStatus[]> = {
   idea_pending: [],
   idea_rejected: ["idea_pending"],
   approved_for_production: ["in_production", "draft_review"],
   in_production: ["draft_review"],
   draft_review: [],
-  changes_requested: ["draft_review"],
+  changes_requested: ["changes_done"],
+  changes_done: [],
   approved_to_post: ["posted"],
   posted: [],
 };
 
-/**
- * Transitions permitted exclusively to Marketing Managers (Gate 1 & Gate 2 + overrides).
- */
-export const MANAGER_TRANSITIONS: Record<WorkflowStatus, WorkflowStatus[]> = {
+export const APPROVER_TRANSITIONS: Record<WorkflowStatus, WorkflowStatus[]> = {
+  idea_pending: ["approved_for_production", "idea_rejected"],
+  idea_rejected: ["approved_for_production"],
+  approved_for_production: [],
+  in_production: [],
+  draft_review: ["approved_to_post", "changes_requested"],
+  changes_requested: [],
+  changes_done: ["approved_to_post", "changes_requested"],
+  approved_to_post: [],
+  posted: [],
+};
+
+export const ADMIN_TRANSITIONS: Record<WorkflowStatus, WorkflowStatus[]> = {
   idea_pending: ["approved_for_production", "idea_rejected"],
   idea_rejected: ["idea_pending", "approved_for_production"],
   approved_for_production: ["in_production", "draft_review", "idea_rejected"],
   in_production: ["draft_review", "approved_for_production"],
   draft_review: ["approved_to_post", "changes_requested"],
-  changes_requested: ["draft_review", "approved_to_post"],
+  changes_requested: ["changes_done", "approved_to_post"],
+  changes_done: ["approved_to_post", "changes_requested"],
   approved_to_post: ["posted", "changes_requested"],
   posted: ["approved_to_post"],
 };
 
-export const MANAGER_ONLY_TARGET_STATUSES: ReadonlySet<WorkflowStatus> = new Set([
-  "approved_for_production",
-  "idea_rejected",
-  "approved_to_post",
-  "changes_requested",
-]);
+const TRANSITIONS_BY_ROLE = {
+  admin: ADMIN_TRANSITIONS,
+  creator: CREATOR_TRANSITIONS,
+  approver: APPROVER_TRANSITIONS,
+};
 
 /**
  * Returns whether a user with the given role can move an item from `from` to `to`.
@@ -132,10 +150,14 @@ export function canUserPerformTransition(
   to: WorkflowStatus
 ): boolean {
   if (!role || from === to) return false;
-  if (role === "manager") {
-    return MANAGER_TRANSITIONS[from]?.includes(to) ?? false;
-  }
-  return MEMBER_TRANSITIONS[from]?.includes(to) ?? false;
+  return TRANSITIONS_BY_ROLE[role][from]?.includes(to) ?? false;
+}
+
+/** Status an item moves to when a new draft is submitted. */
+export function draftSubmitStatus(current: WorkflowStatus): WorkflowStatus {
+  return current === "changes_requested" || current === "changes_done"
+    ? "changes_done"
+    : "draft_review";
 }
 
 export function isGate1Pending(status: WorkflowStatus): boolean {
@@ -143,7 +165,7 @@ export function isGate1Pending(status: WorkflowStatus): boolean {
 }
 
 export function isGate2Pending(status: WorkflowStatus): boolean {
-  return status === "draft_review";
+  return status === "draft_review" || status === "changes_done";
 }
 
 export interface ProgressCheckpoint {
@@ -165,9 +187,9 @@ export interface WorkflowProgressState {
 }
 
 const BASE_PROGRESS_CHECKPOINTS: ProgressCheckpoint[] = [
-  { key: "approved_for_production", label: "Idea approved" },
+  { key: "approved_for_production", label: "Approved idea" },
   { key: "in_production", label: "In production" },
-  { key: "draft_review", label: "Final review" },
+  { key: "draft_review", label: "Content for review" },
   { key: "approved_to_post", label: "Ready to post" },
   { key: "posted", label: "Posted" },
 ];
@@ -177,6 +199,7 @@ const PROGRESS_INDEX: Partial<Record<WorkflowStatus, number>> = {
   in_production: 1,
   draft_review: 2,
   changes_requested: 2,
+  changes_done: 2,
   approved_to_post: 3,
   posted: 4,
 };
@@ -195,10 +218,13 @@ export function getWorkflowProgress(
 
   const isRework = status === "changes_requested";
   const isComplete = status === "posted";
+  const reviewLabel = isRework
+    ? "Changes requested"
+    : status === "changes_done"
+      ? "Changes done"
+      : null;
   const checkpoints = BASE_PROGRESS_CHECKPOINTS.map((cp) =>
-    cp.key === "draft_review" && isRework
-      ? { ...cp, label: "Changes requested" }
-      : cp
+    cp.key === "draft_review" && reviewLabel ? { ...cp, label: reviewLabel } : cp
   );
 
   return {

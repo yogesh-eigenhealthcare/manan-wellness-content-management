@@ -25,7 +25,7 @@ import {
 } from "@/types/social";
 
 export function ConnectedAccountsSection() {
-  const { isManager, user } = useAuth();
+  const { isAdmin, user } = useAuth();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [setup, setSetup] = useState<SocialSetupStatus | null>(null);
   const [busy, setBusy] = useState<SocialPlatform | null>(null);
@@ -43,11 +43,11 @@ export function ConnectedAccountsSection() {
   }, [user]);
 
   useEffect(() => {
-    if (!isManager) return;
+    if (!isAdmin) return;
     fetchSocialSetupStatus()
       .then(setSetup)
       .catch(() => setSetup(null));
-  }, [isManager]);
+  }, [isAdmin]);
 
   // Result of an OAuth round trip comes back as query params on /settings.
   useEffect(() => {
@@ -86,7 +86,7 @@ export function ConnectedAccountsSection() {
         <h2 className="text-base font-semibold text-[var(--text-primary)]">Connected social accounts</h2>
         <p className="mt-1 text-xs text-[var(--text-muted)]">
           Feeds the Social Media Insights page. Numbers sync once a day.
-          {isManager ? "" : " Only managers can connect or disconnect accounts."}
+          {isAdmin ? "" : " Only admins can connect or disconnect accounts."}
         </p>
       </div>
 
@@ -100,7 +100,7 @@ export function ConnectedAccountsSection() {
         </p>
       ) : null}
 
-      {isManager && setup && setup.common.length > 0 ? (
+      {isAdmin && setup && setup.common.length > 0 ? (
         <p className="studio-raised rounded-xl border px-4 py-3 text-xs text-[var(--text-secondary)]">
           Server setup incomplete. Missing environment variables:{" "}
           <code className="font-mono-meta">{setup.common.join(", ")}</code>
@@ -120,7 +120,7 @@ export function ConnectedAccountsSection() {
                 ? []
                 : oauthMissing;
           const showChannelForm =
-            isManager && channelIdReady && (!account || editingChannel);
+            isAdmin && channelIdReady && (!account || editingChannel);
           const submitChannel = (e: React.FormEvent) => {
             e.preventDefault();
             if (!channelInput.trim()) return;
@@ -196,7 +196,7 @@ export function ConnectedAccountsSection() {
                     </p>
                   ) : (
                     <p className="text-xs text-[var(--text-muted)]">
-                      {isManager && missing.length > 0
+                      {isAdmin && missing.length > 0
                         ? `Server setup needed: ${missing.join(", ")}`
                         : "Not connected"}
                     </p>
@@ -207,7 +207,7 @@ export function ConnectedAccountsSection() {
                 </div>
               </div>
 
-              {isManager ? (
+              {isAdmin ? (
                 <div className="flex flex-wrap items-center gap-2">
                   {account ? (
                     <>
@@ -318,7 +318,7 @@ export function ConnectedAccountsSection() {
         })}
       </ul>
 
-      {isManager && setup ? (
+      {isAdmin && setup ? (
         <details className="text-xs text-[var(--text-muted)]">
           <summary className="cursor-pointer select-none">OAuth redirect URIs to register with each platform</summary>
           <ul className="mt-2 space-y-1">

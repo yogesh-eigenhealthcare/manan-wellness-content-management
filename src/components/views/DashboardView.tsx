@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/contexts/AuthContext";
 import React, { useMemo, useState } from "react";
 import {
   ChevronLeft,
@@ -59,7 +60,6 @@ const CREATOR_INSIDER_VIDEOS: CreatorVideoTip[] = [
 
 interface DashboardViewProps {
   items: ContentItem[];
-  isManager: boolean;
   onNewIdea: () => void;
   onNavigate: (page: "content" | "board" | "insights") => void;
   onSelectItem: (item: ContentItem) => void;
@@ -67,11 +67,11 @@ interface DashboardViewProps {
 
 export function DashboardView({
   items,
-  isManager,
   onNewIdea,
   onNavigate,
   onSelectItem,
 }: DashboardViewProps) {
+  const { canCreate, canReview } = useAuth();
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [activeCreatorVideo, setActiveCreatorVideo] =
     useState<CreatorVideoTip | null>(null);
@@ -88,7 +88,10 @@ export function DashboardView({
 
     const rework = items.filter((i) => i.status === "changes_requested").length;
 
+    const changesDone = items.filter((i) => i.status === "changes_done").length;
+
     return {
+      changesDone,
       total: items.length,
       posted,
       ready,
@@ -137,36 +140,13 @@ export function DashboardView({
   };
 
   const stages = [
-    {
-      label: "Idea pending",
-      count: stats.gate1,
-      tone: STATUS_META.idea_pending.toneClass,
-    },
-    {
-      label: "Approved and in production",
-      count: stats.inProd,
-      tone: STATUS_META.in_production.toneClass,
-    },
-    {
-      label: "Final review",
-      count: stats.gate2,
-      tone: STATUS_META.draft_review.toneClass,
-    },
-    {
-      label: "Changes requested",
-      count: stats.rework,
-      tone: STATUS_META.changes_requested.toneClass,
-    },
-    {
-      label: "Approved to post",
-      count: stats.ready,
-      tone: STATUS_META.approved_to_post.toneClass,
-    },
-    {
-      label: "Posted live",
-      count: stats.posted,
-      tone: STATUS_META.posted.toneClass,
-    },
+    { label: "Idea", count: stats.gate1, tone: STATUS_META.idea_pending.toneClass },
+    { label: "Approved idea", count: stats.inProd, tone: STATUS_META.in_production.toneClass },
+    { label: "Content for review", count: stats.gate2 - stats.changesDone, tone: STATUS_META.draft_review.toneClass },
+    { label: "Changes requested", count: stats.rework, tone: STATUS_META.changes_requested.toneClass },
+    { label: "Changes done", count: stats.changesDone, tone: STATUS_META.changes_done.toneClass },
+    { label: "Ready to post", count: stats.ready, tone: STATUS_META.approved_to_post.toneClass },
+    { label: "Posted live", count: stats.posted, tone: STATUS_META.posted.toneClass },
   ];
 
   return (
@@ -188,6 +168,7 @@ export function DashboardView({
           >
             All content
           </button>
+          {canCreate ? (
           <button
             type="button"
             onClick={onNewIdea}
@@ -196,6 +177,7 @@ export function DashboardView({
             <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
             <span>New idea</span>
           </button>
+          ) : null}
         </div>
       </header>
 
@@ -203,8 +185,9 @@ export function DashboardView({
         counts={{
           idea_pending: stats.gate1,
           in_production: stats.inProd,
-          draft_review: stats.gate2,
+          draft_review: stats.gate2 - stats.changesDone,
           changes_requested: stats.rework,
+          changes_done: stats.changesDone,
           approved_to_post: stats.ready + stats.posted,
         }}
         details={{
@@ -215,15 +198,15 @@ export function DashboardView({
 
       {/* YouTube Studio 3-Column Grid */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        {/* Column 1: Priority for Review (if any) or Awaiting Manager Review */}
+        {/* Column 1: Priority for Review (if any) or Awaiting approval */}
         <section className="studio-surface rounded-2xl border p-5">
           <div className="mb-4 flex items-baseline justify-between gap-2">
             <h2 className="text-base font-semibold text-[var(--text-primary)]">
               {hasPriorityForReview
                 ? "Priority for review"
-                : isManager
+                : canReview
                   ? "Needs your approval"
-                  : "Awaiting manager review"}
+                  : "Awaiting approval"}
             </h2>
             <span className="font-mono-meta rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
               {hasPriorityForReview

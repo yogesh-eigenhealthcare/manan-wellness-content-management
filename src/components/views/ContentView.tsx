@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/contexts/AuthContext";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ChevronLeft,
@@ -19,7 +20,7 @@ import {
 } from "@/lib/date";
 import {
   FORMAT_OPTIONS,
-  TEAM_ASSIGNEE_OPTIONS,
+  assigneeFilterOptions,
   TOPIC_OPTIONS,
   type ContentFormat,
   type ContentItem,
@@ -29,7 +30,6 @@ import {
 interface ContentViewProps {
   items: ContentItem[];
   loading: boolean;
-  isManager: boolean;
   initialQuery?: string;
   onSelectItem: (item: ContentItem) => void;
   onNewIdea: () => void;
@@ -41,6 +41,7 @@ type StageFilter =
   | "in_production"
   | "final_review"
   | "changes_requested"
+  | "changes_done"
   | "ready_to_post"
   | "posted"
   | "parked";
@@ -54,19 +55,19 @@ const STAGE_FILTERS: {
   { key: "all", label: "All stages" },
   {
     key: "idea_pending",
-    label: "Idea pending",
+    label: "Idea",
     statuses: ["idea_pending"],
     toneClass: STATUS_META.idea_pending.toneClass,
   },
   {
     key: "in_production",
-    label: "Approved and in production",
+    label: "Approved idea",
     statuses: ["approved_for_production", "in_production"],
     toneClass: STATUS_META.in_production.toneClass,
   },
   {
     key: "final_review",
-    label: "Final review",
+    label: "Content for review",
     statuses: ["draft_review"],
     toneClass: STATUS_META.draft_review.toneClass,
   },
@@ -75,6 +76,12 @@ const STAGE_FILTERS: {
     label: "Changes requested",
     statuses: ["changes_requested"],
     toneClass: STATUS_META.changes_requested.toneClass,
+  },
+  {
+    key: "changes_done",
+    label: "Changes done",
+    statuses: ["changes_done"],
+    toneClass: STATUS_META.changes_done.toneClass,
   },
   {
     key: "ready_to_post",
@@ -103,6 +110,7 @@ export function ContentView({
   onSelectItem,
   onNewIdea,
 }: ContentViewProps) {
+  const { canCreate, teamUsers } = useAuth();
   const [formatTab, setFormatTab] = useState<"all" | ContentFormat>("all");
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
   const [searchQuery, setSearchQuery] = useState(initialQuery);
@@ -192,6 +200,7 @@ export function ContentView({
         <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
           Channel content
         </h1>
+        {canCreate ? (
         <button
           type="button"
           onClick={onNewIdea}
@@ -200,6 +209,7 @@ export function ContentView({
           <Plus className="h-4 w-4" strokeWidth={1.75} />
           <span>New idea</span>
         </button>
+        ) : null}
       </div>
 
       {/* Format Underline Tabs (YouTube Studio style) */}
@@ -307,7 +317,7 @@ export function ContentView({
             className="studio-input h-9 rounded-xl border px-3 text-sm capitalize"
           >
             <option value="all">All assignees</option>
-            {TEAM_ASSIGNEE_OPTIONS.map((a) => (
+            {assigneeFilterOptions(teamUsers, items).map((a) => (
               <option key={a} value={a}>
                 {a}
               </option>

@@ -23,7 +23,7 @@ const WHAT_TO_GRANT: Record<AnalyticsSource, string> = {
 };
 
 export function AnalyticsSourcesSection() {
-  const { isManager, user } = useAuth();
+  const { isAdmin, user } = useAuth();
   const [statuses, setStatuses] = useState<AnalyticsSourceStatus[]>([]);
   const [setup, setSetup] = useState<AnalyticsSetupStatus | null>(null);
   const [busy, setBusy] = useState<AnalyticsSource | null>(null);
@@ -40,11 +40,11 @@ export function AnalyticsSourcesSection() {
   }, [user]);
 
   useEffect(() => {
-    if (!isManager) return;
+    if (!isAdmin) return;
     fetchAnalyticsSetupStatus()
       .then(setSetup)
       .catch(() => setSetup(null));
-  }, [isManager]);
+  }, [isAdmin]);
 
   const sync = async (source: AnalyticsSource) => {
     setBusy(source);
@@ -93,7 +93,7 @@ export function AnalyticsSourcesSection() {
         </p>
       ) : null}
 
-      {isManager && setup ? (
+      {isAdmin && setup ? (
         <div className="studio-raised flex flex-wrap items-center gap-2 rounded-xl border px-4 py-3 text-xs text-[var(--text-secondary)]">
           <span>Grant read access to this service account:</span>
           {setup.serviceAccountEmail ? (
@@ -133,7 +133,7 @@ export function AnalyticsSourcesSection() {
                         : "Not synced yet"}
                   </div>
                 </div>
-                {isManager ? (
+                {isAdmin ? (
                   <button
                     type="button"
                     onClick={() => void sync(source)}
@@ -151,7 +151,7 @@ export function AnalyticsSourcesSection() {
                   {w}
                 </p>
               ))}
-              {isManager && sourceSetup && sourceSetup.missing.length > 0 ? (
+              {isAdmin && sourceSetup && sourceSetup.missing.length > 0 ? (
                 <div className="space-y-1 text-xs text-[var(--text-secondary)]">
                   <p>
                     Missing server settings:{" "}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAuth } from "@/contexts/AuthContext";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -244,6 +245,7 @@ export function PostingCalendarView({
   showUnscheduled: boolean;
   onNewIdea: () => void;
 }) {
+  const { canCreate } = useAuth();
   const [status, setStatus] = useState<WorkflowStatus | "all">("all");
   const [format, setFormat] = useState<ContentFormat | "all">("all");
   const { byDate, unscheduled } = useMemo(() => groupContentByPostingDate(
@@ -263,10 +265,12 @@ export function PostingCalendarView({
           <h1 className="font-display text-[28px] font-semibold tracking-tight">Posting Calendar</h1>
           <p className="mt-1 text-sm text-[var(--text-muted)]">Content by target post date</p>
         </div>
+        {canCreate ? (
         <button type="button" onClick={onNewIdea} className="studio-btn-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold">
           <Plus aria-hidden="true" className="size-4" />
           New idea
         </button>
+        ) : null}
       </header>
 
       <div className="studio-surface flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3">

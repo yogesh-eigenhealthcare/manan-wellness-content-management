@@ -6,6 +6,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   orderBy,
   query,
@@ -16,9 +17,11 @@ import {
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
 import { getTodayDateString } from "@/lib/date";
-import type { PreparedDraftFile } from "@/lib/fileUpload";
+import type { PreparedDraftFile, PreparedScriptFile } from "@/lib/fileUpload";
+import { draftSubmitStatus } from "@/lib/workflow";
 import {
   normalizeAssignees,
+  normalizeRole,
   type CommentActionType,
   type ContentComment,
   type ContentFormat,
@@ -26,6 +29,7 @@ import {
   type DraftSubmission,
   type EffortLevel,
   type HashtagPreset,
+  type PostPlatform,
 } from "@/types/content";
 
 export interface SubmitIdeaInput {
@@ -44,10 +48,12 @@ export interface SubmitIdeaInput {
   assignedTo: string[];
   targetPostDate: string | null;
   isPriority?: boolean;
+  platforms: PostPlatform[];
+  scriptFile: PreparedScriptFile | null;
 }
 
 export function useContentItems() {
-  const { user, profile, isManager } = useAuth();
+  const { user, profile, role, isAdmin, canReview } = useAuth();
   const [items, setItems] = useState<ContentItem[]>([]);
   const [hashtagPresets, setHashtagPresets] = useState<HashtagPreset[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,7 +109,7 @@ export function useContentItems() {
     profile?.email ||
     "Team Member"
   ).slice(0, 100);
-  const actorRole = isManager ? "manager" : "member";
+  const actorRole = role ?? "creator";
 
   const addAuditComment = async (
     itemId: string,
@@ -125,6 +131,38 @@ export function useContentItems() {
     });
   };
 
+  const scriptFileRef = (itemId: string) =>
+    doc(db, "contentItems", itemId, "scripts", "current");
+
+  const scriptFileData = (file: PreparedScriptFile) => ({
+    fileName: file.fileName,
+    fileDataUrl: file.fileDataUrl,
+    uploadedByUid: user?.uid,
+    uploadedAt: serverTimestamp(),
+  });
+
+  /** Stores or replaces the item's script file. */
+  const uploadScriptFile = async (itemId: string, file: PreparedScriptFile) => {
+    if (!user) throw new Error("Not authenticated");
+    const batch = writeBatch(db);
+    batch.update(doc(db, "contentItems", itemId), {
+      scriptFileName: file.fileName,
+      updatedAt: serverTimestamp(),
+      updatedByUid: user.uid,
+      updatedByName: actorName,
+    });
+    batch.set(scriptFileRef(itemId), scriptFileData(file));
+    await batch.commit();
+  };
+
+  /** Fetched on demand so item lists don't carry file contents. */
+  const getScriptFileUrl = async (itemId: string): Promise<string> => {
+    const snap = await getDoc(scriptFileRef(itemId));
+    const url = snap.data()?.fileDataUrl;
+    if (typeof url !== "string") throw new Error("Script file not found.");
+    return url;
+  };
+
   const submitIdea = async (input: SubmitIdeaInput): Promise<string> => {
     if (!user) throw new Error("Not authenticated");
     const maxSerial = items.reduce(
@@ -132,7 +170,11 @@ export function useContentItems() {
       0
     );
 
-    const docRef = await addDoc(collection(db, "contentItems"), {
+    const docRef = doc(collection(db, "contentItems"));
+    const batch = writeBatch(db);
+    batch.set(docRef, {
+      platforms: input.platforms,
+      scriptFileName: input.scriptFile?.fileName ?? null,
       serialNo: maxSerial + 1,
       format: input.format,
       title: input.title.trim(),
@@ -169,6 +211,10 @@ export function useContentItems() {
       updatedByUid: user.uid,
       updatedByName: actorName,
     });
+    if (input.scriptFile) {
+      batch.set(scriptFileRef(docRef.id), scriptFileData(input.scriptFile));
+    }
+    await batch.commit();
 
     return docRef.id;
   };
@@ -180,8 +226,8 @@ export function useContentItems() {
     overrides?: { assignedTo?: string[]; effortLevel?: EffortLevel }
   ) => {
     if (!user) throw new Error("Not authenticated");
-    if (!isManager) {
-      throw new Error("Only the Marketing Manager can approve or decline ideas.");
+    if (!canReview) {
+      throw new Error("Only an admin or approver can approve or decline ideas.");
     }
     const payload: Record<string, unknown> = {
       status: decision,
@@ -192,10 +238,11 @@ export function useContentItems() {
       updatedByUid: user.uid,
       updatedByName: actorName,
     };
-    if (overrides?.assignedTo) {
+    // Approvers may only change approval fields (see firestore.rules).
+    if (isAdmin && overrides?.assignedTo) {
       payload.assignedTo = normalizeAssignees(overrides.assignedTo);
     }
-    if (overrides?.effortLevel) {
+    if (isAdmin && overrides?.effortLevel) {
       payload.effortLevel = overrides.effortLevel;
     }
 
@@ -250,7 +297,9 @@ export function useContentItems() {
     const commentRef = doc(collection(db, "contentItems", itemId, "comments"));
 
     batch.update(itemRef, {
-      status: "draft_review",
+      status: draftSubmitStatus(
+        items.find((i) => i.id === itemId)?.status ?? "in_production"
+      ),
       latestDraftUrl: cleanUrl,
       latestDraftKind: "video",
       latestDraftName: null,
@@ -279,7 +328,7 @@ export function useContentItems() {
       timestampLabel: null,
       body:
         cleanNotes ||
-        `Submitted video draft v${nextVersion} for manager review.`,
+        `Submitted video draft v${nextVersion} for review.`,
       createdAt: serverTimestamp(),
     });
 
@@ -304,7 +353,9 @@ export function useContentItems() {
     const commentRef = doc(collection(db, "contentItems", itemId, "comments"));
 
     batch.update(itemRef, {
-      status: "draft_review",
+      status: draftSubmitStatus(
+        items.find((i) => i.id === itemId)?.status ?? "in_production"
+      ),
       latestDraftUrl: null,
       latestDraftKind: file.draftKind,
       latestDraftName: safeFileName,
@@ -336,7 +387,7 @@ export function useContentItems() {
       timestampLabel: null,
       body:
         cleanNotes ||
-        `Uploaded ${file.draftKind.toUpperCase()} (${safeFileName}) draft v${nextVersion} for manager review.`,
+        `Uploaded ${file.draftKind.toUpperCase()} (${safeFileName}) draft v${nextVersion} for review.`,
       createdAt: serverTimestamp(),
     });
 
@@ -350,8 +401,8 @@ export function useContentItems() {
     feedback: string
   ) => {
     if (!user) throw new Error("Not authenticated");
-    if (!isManager) {
-      throw new Error("Only the Marketing Manager can approve or request changes on drafts.");
+    if (!canReview) {
+      throw new Error("Only an admin or approver can approve or request changes on drafts.");
     }
     const cleanFeedback = feedback.trim();
     await updateDoc(doc(db, "contentItems", itemId), {
@@ -408,6 +459,7 @@ export function useContentItems() {
         | "assignedTo"
         | "targetPostDate"
         | "isPriority"
+        | "platforms"
       >
     >
   ) => {
@@ -425,8 +477,8 @@ export function useContentItems() {
   };
 
   const deleteContentItem = async (itemId: string) => {
-    if (!isManager) {
-      throw new Error("Only the Marketing Manager can delete content items.");
+    if (!isAdmin) {
+      throw new Error("Only an admin can delete content items.");
     }
     await deleteDoc(doc(db, "contentItems", itemId));
   };
@@ -446,6 +498,8 @@ export function useContentItems() {
     updateItemDetails,
     deleteContentItem,
     addAuditComment,
+    uploadScriptFile,
+    getScriptFileUrl,
   };
 }
 
@@ -485,10 +539,10 @@ export function useItemSubcollections(itemId: string | null) {
       ),
       (snap) => {
         setComments(
-          snap.docs.map((d) => ({
-            id: d.id,
-            ...(d.data() as Omit<ContentComment, "id">),
-          }))
+          snap.docs.map((d) => {
+            const data = d.data() as Omit<ContentComment, "id">;
+            return { id: d.id, ...data, authorRole: normalizeRole(data.authorRole) };
+          })
         );
       },
       (err) => {

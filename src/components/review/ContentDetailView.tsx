@@ -22,28 +22,34 @@ import {
   X,
 } from "lucide-react";
 import { ItemSocialStats } from "@/components/social/ItemSocialStats";
+import { PlatformPicker } from "@/components/ui/PlatformPicker";
 import { DraftPreviewCard } from "@/components/video/DraftPreviewCard";
 import { VideoPlayerCard } from "@/components/video/VideoPlayerCard";
 import { WorkflowProgressBar } from "@/components/review/WorkflowProgressBar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useItemSubcollections } from "@/hooks/useContentItems";
 import {
+  SCRIPT_FILE_ACCEPT,
   prepareDraftUploadFile,
+  prepareScriptFile,
   validateDraftMutualExclusion,
   type PreparedDraftFile,
+  type PreparedScriptFile,
 } from "@/lib/fileUpload";
-import { STATUS_META } from "@/lib/workflow";
+import { STATUS_META, isGate2Pending } from "@/lib/workflow";
 import { formatDateTime, formatSubmittedDate } from "@/lib/date";
 import {
   FORMAT_OPTIONS,
-  TEAM_ASSIGNEE_OPTIONS,
+  ROLE_LABELS,
   TOPIC_OPTIONS,
+  approverNames,
   formatLabel,
   type ContentFormat,
   type ContentItem,
   type DraftSubmission,
   type EffortLevel,
   type HashtagPreset,
+  type PostPlatform,
 } from "@/types/content";
 
 interface ContentDetailViewProps {
@@ -98,9 +104,12 @@ interface ContentDetailViewProps {
           | "hashtags"
           | "assignedTo"
           | "targetPostDate"
+          | "platforms"
         >
       >
     ) => Promise<void>;
+    uploadScriptFile: (itemId: string, file: PreparedScriptFile) => Promise<void>;
+    getScriptFileUrl: (itemId: string) => Promise<string>;
     deleteContentItem: (itemId: string) => Promise<void>;
     addAuditComment: (
       itemId: string,
@@ -121,7 +130,7 @@ export function ContentDetailView({
   onBack,
   actions,
 }: ContentDetailViewProps) {
-  const { isManager } = useAuth();
+  const { isAdmin, canCreate, canReview, teamUsers } = useAuth();
   const { drafts, comments } = useItemSubcollections(item.id);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -129,6 +138,7 @@ export function ContentDetailView({
     item.status === "changes_requested"
       ? "changes"
       : item.status === "draft_review" ||
+          item.status === "changes_done" ||
           item.status === "approved_to_post" ||
           item.status === "posted" ||
           item.latestDraftVersion > 0
@@ -167,6 +177,7 @@ export function ContentDetailView({
   const [assignedTo, setAssignedTo] = useState<string[]>(item.assignedTo ?? []);
   const [editingAssignees, setEditingAssignees] = useState(false);
   const [targetPostDate, setTargetPostDate] = useState(item.targetPostDate ?? "");
+  const [platforms, setPlatforms] = useState<PostPlatform[]>(item.platforms ?? []);
 
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -202,9 +213,14 @@ export function ContentDetailView({
     setAssignedTo(item.assignedTo ?? []);
     setEditingAssignees(false);
     setTargetPostDate(item.targetPostDate ?? "");
+    setPlatforms(item.platforms ?? []);
   }, [item]);
 
   const statusMeta = STATUS_META[item.status];
+  // Current approvers, plus saved names so they can still be removed.
+  const assigneeChoices = Array.from(
+    new Set([...approverNames(teamUsers), ...assignedTo])
+  );
   const activeDraft =
     drafts.find((d) => d.version === selectedVersion) ?? drafts[0] ?? null;
 
@@ -305,6 +321,7 @@ export function ContentDetailView({
           hashtags: parseHashtags(hashtagsText),
           assignedTo,
           targetPostDate: targetPostDate || null,
+          platforms,
         }),
       "Project details saved"
     );
@@ -331,6 +348,24 @@ export function ContentDetailView({
     setPreparedFile(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
+
+  const handleScriptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    await runAction(async () => {
+      await actions.uploadScriptFile(item.id, await prepareScriptFile(file));
+    }, "Script uploaded");
+    input.value = "";
+  };
+
+  const handleScriptDownload = () =>
+    runAction(async () => {
+      const link = document.createElement("a");
+      link.href = await actions.getScriptFileUrl(item.id);
+      link.download = item.scriptFileName ?? "script";
+      link.click();
+    });
 
   const handleSubmitDraft = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -361,7 +396,7 @@ export function ContentDetailView({
       setDraftNotes("");
       setReuploadOpen(false);
       setSelectedVersion(item.latestDraftVersion + 1);
-    }, `Submitted draft v${item.latestDraftVersion + 1} for manager review`);
+    }, `Submitted draft v${item.latestDraftVersion + 1} for review`);
   };
 
   const handleGate1 = async (decision: "approved_for_production" | "idea_rejected") => {
@@ -480,7 +515,7 @@ export function ContentDetailView({
               <Copy className="h-4 w-4" strokeWidth={1.5} />
               <span>Copy caption</span>
             </button>
-            {isManager ? (
+            {isAdmin ? (
               <button
                 type="button"
                 disabled={busy}
@@ -603,9 +638,9 @@ export function ContentDetailView({
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                   <span aria-hidden="true" className="studio-tone-dot tone-cream size-2 rounded-full" />
-                  <span>Idea pending · Manager approval</span>
+                  <span>Idea · Waiting for approval</span>
                 </div>
-                {isManager ? (
+                {canReview ? (
                   <div className="space-y-3">
                     <p className="text-xs text-[var(--text-secondary)]">
                       Review the reference post on the right, then approve for production or park with feedback.
@@ -615,7 +650,7 @@ export function ContentDetailView({
                         htmlFor="gate1-feedback"
                         className="mb-1 block text-xs text-[var(--text-muted)]"
                       >
-                        Manager note
+                        Approver note
                       </label>
                       <textarea
                         id="gate1-feedback"
@@ -651,7 +686,7 @@ export function ContentDetailView({
                   <div className="flex items-start gap-2 text-xs text-[var(--text-secondary)]">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
                     <span>
-                      Waiting for the Marketing Manager to approve this idea before production begins.
+                      Waiting for an approver to approve this idea before production begins.
                     </span>
                   </div>
                 )}
@@ -664,30 +699,33 @@ export function ContentDetailView({
                 style={{ borderLeftColor: "var(--danger)" }}
               >
                 <p className="font-medium text-[var(--text-primary)]">
-                  Idea parked by manager
+                  Idea parked
                 </p>
                 {item.gate1Feedback ? (
                   <p className="mt-1 text-[var(--text-secondary)]">
                     {item.gate1Feedback}
                   </p>
                 ) : null}
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    runAction(
-                      () => actions.resubmitIdea(item.id, "Updated and re-submitted"),
-                      "Re-submitted for manager approval"
-                    )
-                  }
-                  className="studio-btn-primary mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  <span>Re-submit idea</span>
-                </button>
+                {canCreate ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      runAction(
+                        () => actions.resubmitIdea(item.id),
+                        "Re-submitted for approval"
+                      )
+                    }
+                    className="studio-btn-primary mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Re-submit idea</span>
+                  </button>
+                ) : null}
               </section>
             ) : null}
 
+            <fieldset disabled={!canCreate} className="contents">
             <form
               onSubmit={handleSaveDetails}
               className="studio-surface space-y-4 rounded-2xl border p-5"
@@ -696,6 +734,7 @@ export function ContentDetailView({
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Reference details and brief
                 </h2>
+                {canCreate ? (
                 <button
                   type="submit"
                   disabled={busy}
@@ -703,6 +742,7 @@ export function ContentDetailView({
                 >
                   Save changes
                 </button>
+                ) : null}
               </div>
 
               <div>
@@ -804,12 +844,20 @@ export function ContentDetailView({
               </div>
 
               <div>
+                <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
+                  Upload platform
+                </span>
+                <PlatformPicker value={platforms} onChange={setPlatforms} />
+              </div>
+
+              <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <span className="text-xs text-[var(--text-muted)]">
                     Assigned team
                   </span>
                   <button
                     type="button"
+                    hidden={!canCreate}
                     onClick={() => setEditingAssignees((prev) => !prev)}
                     className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-[var(--accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
                   >
@@ -828,7 +876,12 @@ export function ContentDetailView({
                 </div>
                 {editingAssignees ? (
                   <div className="flex flex-wrap gap-2">
-                    {TEAM_ASSIGNEE_OPTIONS.map((person) => {
+                    {assigneeChoices.length === 0 ? (
+                      <p className="text-xs text-[var(--text-muted)]">
+                        No approvers yet. An admin can add them in Settings.
+                      </p>
+                    ) : null}
+                    {assigneeChoices.map((person) => {
                       const active = assignedTo.includes(person);
                       return (
                         <button
@@ -980,6 +1033,7 @@ export function ContentDetailView({
                 </div>
               </div>
             </form>
+            </fieldset>
           </div>
 
           <div className="lg:col-span-6">
@@ -1006,11 +1060,11 @@ export function ContentDetailView({
                 <strong className="font-medium text-[var(--text-primary)]">
                   Waiting on idea approval:
                 </strong>{" "}
-                Once the Marketing Manager approves the Reference post, you can submit your recreated draft here.
+                Once an approver approves the Reference post, the recreated draft can be submitted here.
               </div>
             ) : null}
 
-            {item.status === "approved_for_production" ? (
+            {canCreate && item.status === "approved_for_production" ? (
               <div className="studio-surface flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4">
                 <div className="text-xs text-[var(--text-secondary)]">
                   <strong className="font-medium text-[var(--text-primary)]">
@@ -1035,17 +1089,17 @@ export function ContentDetailView({
               </div>
             ) : null}
 
-            {/* Gate 2: Manager Final Video Review */}
-            {item.status === "draft_review" ? (
+            {/* Gate 2: final video review */}
+            {isGate2Pending(item.status) ? (
               <section
                 className="studio-surface rounded-2xl border border-l-4 p-5"
                 style={{ borderLeftColor: "var(--accent-border)" }}
               >
                 <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                   <span aria-hidden="true" className="studio-tone-dot tone-lavender size-2 rounded-full" />
-                  <span>Final review (v{item.latestDraftVersion})</span>
+                  <span>{statusMeta.label} (v{item.latestDraftVersion})</span>
                 </div>
-                {isManager ? (
+                {canReview ? (
                   <div className="space-y-3">
                     <div>
                       <label
@@ -1088,7 +1142,7 @@ export function ContentDetailView({
                   <div className="flex items-start gap-2 text-xs text-[var(--text-secondary)]">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" strokeWidth={1.5} />
                     <span>
-                      Waiting for the Marketing Manager to review draft v{item.latestDraftVersion} before posting.
+                      Waiting for an approver to review draft v{item.latestDraftVersion} before posting.
                     </span>
                   </div>
                 )}
@@ -1096,7 +1150,7 @@ export function ContentDetailView({
             ) : null}
 
             {/* Ready to Post -> Posted */}
-            {item.status === "approved_to_post" ? (
+            {canCreate && item.status === "approved_to_post" ? (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -1177,8 +1231,8 @@ export function ContentDetailView({
                       {activeDraft?.draftKind ?? item.latestDraftKind ?? "video"}
                     </span>
                   </div>
-                  {item.status === "draft_review" ||
-                  (isManager && item.status === "approved_to_post") ? (
+                  {(canCreate && isGate2Pending(item.status)) ||
+                  (isAdmin && item.status === "approved_to_post") ? (
                     <button
                       type="button"
                       onClick={() => setReuploadOpen((prev) => !prev)}
@@ -1229,10 +1283,11 @@ export function ContentDetailView({
             ) : null}
 
             {/* Submit / Re-upload Recreated Draft (Mutually Exclusive Video Link OR PDF/Image) */}
-            {item.status === "approved_for_production" ||
-            item.status === "in_production" ||
-            item.status === "changes_requested" ||
-            reuploadOpen ? (
+            {canCreate &&
+            (item.status === "approved_for_production" ||
+              item.status === "in_production" ||
+              item.status === "changes_requested" ||
+              reuploadOpen) ? (
               <form
                 onSubmit={handleSubmitDraft}
                 className="studio-surface space-y-4 rounded-2xl border p-5"
@@ -1256,7 +1311,7 @@ export function ContentDetailView({
                     style={{ borderLeftColor: "var(--warning)" }}
                   >
                     <strong className="font-medium text-[var(--text-primary)]">
-                      Manager suggestions:
+                      Requested changes:
                     </strong>{" "}
                     {item.gate2Feedback}
                   </div>
@@ -1377,7 +1432,7 @@ export function ContentDetailView({
                     htmlFor="draft-notes"
                     className="mb-1 block text-xs text-[var(--text-muted)]"
                   >
-                    Notes for manager (optional)
+                    Notes for approver (optional)
                   </label>
                   <input
                     id="draft-notes"
@@ -1408,13 +1463,44 @@ export function ContentDetailView({
                   <span>
                     {reuploadOpen
                       ? `Re-upload & submit v${item.latestDraftVersion + 1} for review`
-                      : "Submit for final review"}
+                      : "Submit for review"}
                   </span>
                 </button>
               </form>
             ) : null}
 
             {/* Script & Hashtags */}
+            {item.scriptFileName || canCreate ? (
+              <section className="studio-surface space-y-2 rounded-2xl border p-5">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+                  Script file
+                </h2>
+                {item.scriptFileName ? (
+                  <button
+                    type="button"
+                    onClick={handleScriptDownload}
+                    className="inline-flex max-w-full items-center gap-1.5 text-xs font-medium text-[var(--accent-text)] hover:underline"
+                  >
+                    <FileText className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+                    <span className="truncate">Download {item.scriptFileName}</span>
+                  </button>
+                ) : (
+                  <p className="text-xs text-[var(--text-muted)]">No script file yet</p>
+                )}
+                {canCreate ? (
+                  <input
+                    type="file"
+                    aria-label={item.scriptFileName ? "Replace script file" : "Upload script file"}
+                    accept={SCRIPT_FILE_ACCEPT}
+                    disabled={busy}
+                    onChange={handleScriptUpload}
+                    className="studio-input block w-full cursor-pointer rounded-lg border px-3 py-2 text-xs"
+                  />
+                ) : null}
+              </section>
+            ) : null}
+
+            <fieldset disabled={!canCreate} className="contents">
             <form
               onSubmit={handleSaveDetails}
               className="studio-surface space-y-3 rounded-2xl border p-5"
@@ -1423,6 +1509,7 @@ export function ContentDetailView({
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Recreated script and hashtags
                 </h2>
+                {canCreate ? (
                 <button
                   type="submit"
                   disabled={busy}
@@ -1430,6 +1517,7 @@ export function ContentDetailView({
                 >
                   Save script
                 </button>
+                ) : null}
               </div>
 
               <div>
@@ -1511,6 +1599,7 @@ export function ContentDetailView({
                 ) : null}
               </div>
             </form>
+            </fieldset>
 
             {/* Feedback & Comments */}
             <section className="studio-surface rounded-2xl border p-5">
@@ -1534,7 +1623,7 @@ export function ContentDetailView({
                         <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
                           <span>{c.authorName}</span>
                           <span className="studio-surface rounded-full border px-2 py-0.5 text-[10px] capitalize text-[var(--text-muted)]">
-                            {c.authorRole}
+                            {ROLE_LABELS[c.authorRole]}
                           </span>
                           {c.draftVersion ? (
                             <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
@@ -1559,6 +1648,7 @@ export function ContentDetailView({
                 )}
               </div>
 
+              {canReview ? (
               <form onSubmit={handleAddComment} className="flex flex-wrap gap-2">
                 <input
                   type="text"
@@ -1585,6 +1675,7 @@ export function ContentDetailView({
                   Post
                 </button>
               </form>
+              ) : null}
             </section>
           </div>
 
@@ -1636,23 +1727,24 @@ export function ContentDetailView({
         /* TAB 3: CHANGES REQUESTED */
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-5 lg:col-span-6">
-            {/* Active Manager Change Request Card */}
+            {/* Active change request card */}
             {item.status === "changes_requested" ? (
               <section className="rounded-2xl bg-[var(--pastel-rose)] p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
                       <span className="inline-block h-2 w-2 rounded-full bg-[#dc2626]" />
-                      <span>Changes requested by Manager (v{item.latestDraftVersion || 1})</span>
+                      <span>Changes requested (v{item.latestDraftVersion || 1})</span>
                     </div>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[var(--text-primary)]">
-                      {item.gate2Feedback || "Manager requested revisions before posting."}
+                      {item.gate2Feedback || "Revisions were requested before posting."}
                     </p>
                   </div>
                 </div>
                 <div className="mt-4">
                   <button
                     type="button"
+                    hidden={!canCreate}
                     onClick={() => setActiveTab("recreated")}
                     className="studio-btn-secondary inline-flex h-9 items-center gap-2 rounded-full px-4 text-xs font-medium"
                   >
@@ -1667,24 +1759,26 @@ export function ContentDetailView({
                   Idea parked
                 </div>
                 <p className="mt-1.5 whitespace-pre-wrap text-xs text-[var(--text-secondary)]">
-                  {item.gate1Feedback || "Manager parked this idea."}
+                  {item.gate1Feedback || "This idea was parked."}
                 </p>
               </section>
             ) : (
               <section className="studio-surface rounded-2xl border p-5">
                 <div className="text-sm font-semibold text-[var(--text-primary)]">
-                  No open change requests
+                  {item.status === "changes_done"
+                    ? "Changes done, waiting for approval"
+                    : "No open change requests"}
                 </div>
                 <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   {item.gate2Feedback
                     ? `Latest review note: ${item.gate2Feedback}`
-                    : "When the Manager requests changes on a submitted cut, feedback and timestamped notes appear here."}
+                    : "When an approver requests changes on a submitted cut, feedback and timestamped notes appear here."}
                 </p>
               </section>
             )}
 
-            {/* Manager Action Box inside Changes Requested tab when reviewing a draft */}
-            {isManager && item.status === "draft_review" ? (
+            {/* Review actions inside the Changes requested tab */}
+            {canReview && isGate2Pending(item.status) ? (
               <section className="studio-surface space-y-3 rounded-2xl border p-5">
                 <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   Request changes on draft v{item.latestDraftVersion || 1}
@@ -1759,7 +1853,7 @@ export function ContentDetailView({
                         <div className="flex items-center gap-2 font-medium text-[var(--text-primary)]">
                           <span>{c.authorName}</span>
                           <span className="studio-surface rounded-full border px-2 py-0.5 text-[10px] capitalize text-[var(--text-muted)]">
-                            {c.authorRole}
+                            {ROLE_LABELS[c.authorRole]}
                           </span>
                           {c.draftVersion ? (
                             <span className="font-mono-meta text-[11px] text-[var(--text-secondary)]">
@@ -1788,6 +1882,7 @@ export function ContentDetailView({
                 )}
               </div>
 
+              {canReview ? (
               <form onSubmit={handleAddComment} className="flex flex-wrap gap-2">
                 <input
                   type="text"
@@ -1814,6 +1909,7 @@ export function ContentDetailView({
                   Post note
                 </button>
               </form>
+              ) : null}
             </section>
           </div>
 

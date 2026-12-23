@@ -28,6 +28,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
     const draftsSubmitted = items.filter((i) => i.latestDraftVersion > 0).length;
     const gate2Pending = items.filter((i) => isGate2Pending(i.status)).length;
     const changesRequested = items.filter((i) => i.status === "changes_requested").length;
+    const changesDone = items.filter((i) => i.status === "changes_done").length;
     const readyToPost = items.filter((i) => i.status === "approved_to_post").length;
     const posted = items.filter((i) => i.status === "posted").length;
 
@@ -53,6 +54,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
         item.status === "approved_for_production" ||
         item.status === "in_production" ||
         item.status === "changes_requested" ||
+        item.status === "changes_done" ||
         item.status === "draft_review";
       for (const person of assignees) {
         const curr = assigneeCounts.get(person) ?? { active: 0, total: 0 };
@@ -101,6 +103,7 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
       draftsSubmitted,
       gate2Pending,
       changesRequested,
+      changesDone,
       readyToPost,
       posted,
       byFormat,
@@ -131,8 +134,9 @@ export function InsightsView({ items, onGoToContent }: InsightsViewProps) {
         counts={{
           idea_pending: analytics.gate1Pending,
           in_production: analytics.inProduction,
-          draft_review: analytics.gate2Pending,
+          draft_review: analytics.gate2Pending - analytics.changesDone,
           changes_requested: analytics.changesRequested,
+          changes_done: analytics.changesDone,
           approved_to_post: analytics.readyToPost + analytics.posted,
         }}
         details={{

@@ -26,17 +26,17 @@ const KANBAN_COLUMNS: {
   toneClass: string;
 }[] = [
   {
-    title: "Idea pending",
+    title: "Idea",
     statuses: ["idea_pending"],
     toneClass: STATUS_META.idea_pending.toneClass,
   },
   {
-    title: "Approved and in production",
+    title: "Approved idea",
     statuses: ["approved_for_production", "in_production"],
     toneClass: STATUS_META.in_production.toneClass,
   },
   {
-    title: "Final review",
+    title: "Content for review",
     statuses: ["draft_review"],
     toneClass: STATUS_META.draft_review.toneClass,
   },
@@ -44,6 +44,11 @@ const KANBAN_COLUMNS: {
     title: "Changes requested",
     statuses: ["changes_requested"],
     toneClass: STATUS_META.changes_requested.toneClass,
+  },
+  {
+    title: "Changes done",
+    statuses: ["changes_done"],
+    toneClass: STATUS_META.changes_done.toneClass,
   },
   {
     title: "Ready to post",
@@ -213,7 +218,7 @@ export function PipelineBoard({
 
   const getColumnItems = (col: (typeof columns)[number]) => {
     const rawColItems = items.filter((it) => col.statuses.includes(it.status));
-    return col.title === "Approved and in production"
+    return col.title === "Approved idea"
       ? [
           ...rawColItems.filter((it) => it.status === "in_production"),
           ...rawColItems.filter((it) => it.status !== "in_production"),

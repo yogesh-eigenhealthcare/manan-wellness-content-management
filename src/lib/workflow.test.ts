@@ -1,58 +1,58 @@
 import { describe, expect, it } from "vitest";
-import { canUserPerformTransition, getWorkflowProgress } from "./workflow";
+import { canUserPerformTransition, draftSubmitStatus, getWorkflowProgress } from "./workflow";
 
 describe("workflow state machine", () => {
-  it("prevents non-manager members from approving or rejecting Gate 1", () => {
+  it("prevents creators from approving or rejecting Gate 1", () => {
     expect(
-      canUserPerformTransition("member", "idea_pending", "approved_for_production")
+      canUserPerformTransition("creator", "idea_pending", "approved_for_production")
     ).toBe(false);
     expect(
-      canUserPerformTransition("member", "idea_pending", "idea_rejected")
-    ).toBe(false);
-  });
-
-  it("allows managers to approve or reject Gate 1", () => {
-    expect(
-      canUserPerformTransition("manager", "idea_pending", "approved_for_production")
-    ).toBe(true);
-    expect(
-      canUserPerformTransition("manager", "idea_pending", "idea_rejected")
-    ).toBe(true);
-  });
-
-  it("allows members to work on approved ideas and submit draft links", () => {
-    expect(
-      canUserPerformTransition("member", "approved_for_production", "in_production")
-    ).toBe(true);
-    expect(
-      canUserPerformTransition("member", "in_production", "draft_review")
-    ).toBe(true);
-    expect(
-      canUserPerformTransition("member", "changes_requested", "draft_review")
-    ).toBe(true);
-  });
-
-  it("prevents members from approving Gate 2 or requesting changes", () => {
-    expect(
-      canUserPerformTransition("member", "draft_review", "approved_to_post")
-    ).toBe(false);
-    expect(
-      canUserPerformTransition("member", "draft_review", "changes_requested")
+      canUserPerformTransition("creator", "idea_pending", "idea_rejected")
     ).toBe(false);
   });
 
-  it("allows managers to approve Gate 2 or request changes", () => {
+  it("allows admins to approve or reject Gate 1", () => {
     expect(
-      canUserPerformTransition("manager", "draft_review", "approved_to_post")
+      canUserPerformTransition("admin", "idea_pending", "approved_for_production")
     ).toBe(true);
     expect(
-      canUserPerformTransition("manager", "draft_review", "changes_requested")
+      canUserPerformTransition("admin", "idea_pending", "idea_rejected")
     ).toBe(true);
   });
 
-  it("allows team members to mark approved videos as posted", () => {
+  it("allows creators to work on approved ideas and submit draft links", () => {
     expect(
-      canUserPerformTransition("member", "approved_to_post", "posted")
+      canUserPerformTransition("creator", "approved_for_production", "in_production")
+    ).toBe(true);
+    expect(
+      canUserPerformTransition("creator", "in_production", "draft_review")
+    ).toBe(true);
+    expect(
+      canUserPerformTransition("creator", "changes_requested", "changes_done")
+    ).toBe(true);
+  });
+
+  it("prevents creators from approving Gate 2 or requesting changes", () => {
+    expect(
+      canUserPerformTransition("creator", "draft_review", "approved_to_post")
+    ).toBe(false);
+    expect(
+      canUserPerformTransition("creator", "draft_review", "changes_requested")
+    ).toBe(false);
+  });
+
+  it("allows admins to approve Gate 2 or request changes", () => {
+    expect(
+      canUserPerformTransition("admin", "draft_review", "approved_to_post")
+    ).toBe(true);
+    expect(
+      canUserPerformTransition("admin", "draft_review", "changes_requested")
+    ).toBe(true);
+  });
+
+  it("allows creators to mark approved videos as posted", () => {
+    expect(
+      canUserPerformTransition("creator", "approved_to_post", "posted")
     ).toBe(true);
   });
 
@@ -64,7 +64,7 @@ describe("workflow state machine", () => {
     expect(approved?.currentIndex).toBe(0);
     expect(approved?.percent).toBe(0);
     expect(approved?.checkpoints).toHaveLength(5);
-    expect(approved?.checkpoints[0].label).toBe("Idea approved");
+    expect(approved?.checkpoints[0].label).toBe("Approved idea");
     expect(approved?.checkpoints[4].label).toBe("Posted");
 
     const creating = getWorkflowProgress("in_production");
@@ -89,5 +89,26 @@ describe("workflow state machine", () => {
     expect(posted?.currentIndex).toBe(4);
     expect(posted?.percent).toBe(100);
     expect(posted?.isComplete).toBe(true);
+  });
+
+  it("limits approvers to review decisions", () => {
+    expect(
+      canUserPerformTransition("approver", "idea_pending", "approved_for_production")
+    ).toBe(true);
+    expect(
+      canUserPerformTransition("approver", "changes_done", "approved_to_post")
+    ).toBe(true);
+    expect(
+      canUserPerformTransition("approver", "in_production", "draft_review")
+    ).toBe(false);
+    expect(
+      canUserPerformTransition("approver", "approved_to_post", "posted")
+    ).toBe(false);
+  });
+
+  it("routes a revised draft to changes done", () => {
+    expect(draftSubmitStatus("in_production")).toBe("draft_review");
+    expect(draftSubmitStatus("changes_requested")).toBe("changes_done");
+    expect(draftSubmitStatus("changes_done")).toBe("changes_done");
   });
 });

@@ -13,7 +13,7 @@ service cloud.firestore {
     // Document ID: {normalizedEmail} (lowercase email)
     // Fields:
     //   - email: string (required, valid email, 3..320 chars, email.lower() == normalizedEmail)
-    //   - role: string (required, 'manager' | 'member')
+    //   - role: string (required, 'admin' | 'creator' | 'approver')
     //   - teamTag: string (required, 0..60 chars)
     //   - updatedAt: timestamp (required)
     //
@@ -24,7 +24,7 @@ service cloud.firestore {
     //   - email: string (required, immutable, valid email, 3..320 chars)
     //   - displayName: string (required, 0..100 chars)
     //   - photoURL: string (required, 0..1000 chars, empty or http(s) URL)
-    //   - role: string (required, 'manager' | 'member')
+    //   - role: string (required, 'admin' | 'creator' | 'approver')
     //   - teamTag: string (required, 0..60 chars)
     //   - createdAt: timestamp (required, immutable)
     //   - updatedAt: timestamp (required)
@@ -38,7 +38,7 @@ service cloud.firestore {
     //   - topicType: string (required, 1..60 chars)
     //   - effortLevel: string (required, 'low' | 'high' | 'general')
     //   - isPriority: bool (optional)
-    //   - status: string (required, 8-state two-gate workflow enum)
+    //   - status: string (required, 9-state two-gate workflow enum)
     //   - referenceUrl: string (required, 0..1000 chars)
     //   - referenceBackupUrl: string (required, 0..1000 chars)
     //   - referenceNotes: string (required, 0..3000 chars)
@@ -87,8 +87,8 @@ service cloud.firestore {
     // Fields:
     //   - authorUid: string (required, immutable, == request.auth.uid on create, 1..128 chars)
     //   - authorName: string (required, 0..100 chars)
-    //   - authorRole: string (required, 'manager' | 'member', matches caller role)
-    //   - actionType: string (required, comment/gate action enum; gate actions manager-only)
+    //   - authorRole: string (required, 'admin' | 'creator' | 'approver', matches caller role)
+    //   - actionType: string (required, comment/gate action enum; comments and gate actions admin/approver only)
     //   - draftVersion: int | null (required key, >= 0 if int)
     //   - timestampLabel: string | null (required key, 0..40 chars if string)
     //   - body: string (required, 0..4000 chars)
@@ -136,16 +136,40 @@ service cloud.firestore {
       return request.auth.token.email.lower();
     }
 
-    function isManager() {
-      return isAuthenticated() &&
-             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager';
+    // Roles: admin | creator | approver. Accounts created before the
+    // three-role model hold 'manager' (admin) or 'member' (creator).
+    // Must stay aligned with normalizeRole() in src/types/content.ts.
+    function normalizeRole(role) {
+      return role in ['admin', 'manager'] ? 'admin'
+        : (role == 'approver' ? 'approver' : 'creator');
     }
 
-    function isPreassignedManager() {
+    function hasUserDoc() {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function callerRole() {
+      return normalizeRole(
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role);
+    }
+
+    function isAdmin() {
+      return hasUserDoc() && callerRole() == 'admin';
+    }
+
+    function isCreator() {
+      return hasUserDoc() && callerRole() == 'creator';
+    }
+
+    function isApprover() {
+      return hasUserDoc() && callerRole() == 'approver';
+    }
+
+    function hasPreassignedRole(role) {
       return hasAuthEmail() &&
              exists(/databases/$(database)/documents/rolePreassignments/$(authEmailLower())) &&
-             get(/databases/$(database)/documents/rolePreassignments/$(authEmailLower())).data.role == 'manager';
+             normalizeRole(get(/databases/$(database)/documents/rolePreassignments/$(authEmailLower())).data.role) == role;
     }
 
     function hasRequiredFields(fields) {
@@ -207,7 +231,7 @@ service cloud.firestore {
              hasOnlyAllowedFields(allowed) &&
              isValidEmail(data.email) &&
              data.email.lower() == normalizedEmail &&
-             data.role in ['manager', 'member'] &&
+             data.role in ['admin', 'creator', 'approver'] &&
              isValidString(data.teamTag, 0, 60) &&
              data.updatedAt is timestamp;
     }
@@ -225,7 +249,7 @@ service cloud.firestore {
              isValidString(data.displayName, 0, 100) &&
              isValidString(data.photoURL, 0, 1000) &&
              (data.photoURL == '' || isValidUrl(data.photoURL)) &&
-             data.role in ['manager', 'member'] &&
+             data.role in ['admin', 'creator', 'approver', 'manager', 'member'] &&
              isValidString(data.teamTag, 0, 60) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp;
@@ -243,46 +267,50 @@ service cloud.firestore {
       ];
       let validStatuses = [
         'idea_pending', 'idea_rejected', 'approved_for_production',
-        'in_production', 'draft_review', 'changes_requested',
+        'in_production', 'draft_review', 'changes_requested', 'changes_done',
         'approved_to_post', 'posted'
       ];
       return hasRequiredFields(required) &&
-             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName', 'submittedDate', 'isPriority', 'updatedByUid', 'updatedByName'])) &&
+             hasOnlyAllowedFields(required.concat(['latestDraftKind', 'latestDraftName', 'submittedDate', 'isPriority', 'updatedByUid', 'updatedByName', 'platforms', 'scriptFileName'])) &&
              data.serialNo is number && data.serialNo >= 0 &&
              data.format in ['reel', 'carousel', 'long_form'] &&
              isValidString(data.title, 1, 200) &&
              isValidString(data.topicType, 1, 60) &&
              data.effortLevel in ['low', 'high', 'general'] &&
              (!('isPriority' in data) || data.isPriority is bool) &&
+             (!('platforms' in data) ||
+              (data.platforms is list &&
+               data.platforms.hasOnly(['instagram', 'youtube', 'linkedin']))) &&
+             (!('scriptFileName' in data) || (data.scriptFileName == null || data.scriptFileName.size() <= 200)) &&
              data.status in validStatuses &&
-             isValidString(data.referenceUrl, 0, 1000) &&
-             isValidString(data.referenceBackupUrl, 0, 1000) &&
-             isValidString(data.referenceNotes, 0, 3000) &&
-             isValidString(data.adaptationIdea, 0, 3000) &&
-             isValidString(data.callToAction, 0, 500) &&
-             isValidString(data.scriptUrl, 0, 1000) &&
-             isValidString(data.scriptText, 0, 15000) &&
+             data.referenceUrl is string && data.referenceUrl.size() <= 1000 &&
+             data.referenceBackupUrl is string && data.referenceBackupUrl.size() <= 1000 &&
+             data.referenceNotes is string && data.referenceNotes.size() <= 3000 &&
+             data.adaptationIdea is string && data.adaptationIdea.size() <= 3000 &&
+             data.callToAction is string && data.callToAction.size() <= 500 &&
+             data.scriptUrl is string && data.scriptUrl.size() <= 1000 &&
+             data.scriptText is string && data.scriptText.size() <= 15000 &&
              isValidList(data.hashtags, 50) &&
              isValidList(data.assignedTo, 20) &&
-             isNullableString(data.targetPostDate, 0, 40) &&
-             (!('submittedDate' in data) || isNullableString(data.submittedDate, 0, 40)) &&
-             isNullableString(data.latestDraftUrl, 0, 1000) &&
+             (data.targetPostDate == null || data.targetPostDate.size() <= 40) &&
+             (!('submittedDate' in data) || (data.submittedDate == null || data.submittedDate.size() <= 40)) &&
+             (data.latestDraftUrl == null || data.latestDraftUrl.size() <= 1000) &&
              (!('latestDraftKind' in data) ||
               data.latestDraftKind == null ||
               (data.latestDraftKind is string && data.latestDraftKind in ['video', 'image', 'pdf'])) &&
-             (!('latestDraftName' in data) || isNullableString(data.latestDraftName, 0, 200)) &&
+             (!('latestDraftName' in data) || (data.latestDraftName == null || data.latestDraftName.size() <= 200)) &&
              data.latestDraftVersion is int && data.latestDraftVersion >= 0 &&
-             isNullableString(data.publishedUrl, 0, 1000) &&
-             isNullableString(data.gate1ReviewedBy, 0, 128) &&
+             (data.publishedUrl == null || data.publishedUrl.size() <= 1000) &&
+             (data.gate1ReviewedBy == null || data.gate1ReviewedBy.size() <= 128) &&
              isNullableTimestamp(data.gate1ReviewedAt) &&
-             isNullableString(data.gate1Feedback, 0, 3000) &&
-             isNullableString(data.gate2ReviewedBy, 0, 128) &&
+             (data.gate1Feedback == null || data.gate1Feedback.size() <= 3000) &&
+             (data.gate2ReviewedBy == null || data.gate2ReviewedBy.size() <= 128) &&
              isNullableTimestamp(data.gate2ReviewedAt) &&
-             isNullableString(data.gate2Feedback, 0, 3000) &&
+             (data.gate2Feedback == null || data.gate2Feedback.size() <= 3000) &&
              isValidString(data.createdByUid, 1, 128) &&
-             isValidString(data.createdByName, 0, 100) &&
+             data.createdByName is string && data.createdByName.size() <= 100 &&
              (!('updatedByUid' in data) || isNullableString(data.updatedByUid, 1, 128)) &&
-             (!('updatedByName' in data) || isNullableString(data.updatedByName, 0, 100)) &&
+             (!('updatedByName' in data) || (data.updatedByName == null || data.updatedByName.size() <= 100)) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp;
     }
@@ -314,7 +342,7 @@ service cloud.firestore {
              data.gate2Feedback == null;
     }
 
-    function isAllowedMemberContentUpdate() {
+    function isAllowedCreatorContentUpdate() {
       let prev = resource.data.status;
       let next = request.resource.data.status;
       let gateFieldsUnchanged = areImmutableFieldsUnchanged([
@@ -324,8 +352,12 @@ service cloud.firestore {
       let draftVersionUnchanged =
         request.resource.data.latestDraftVersion == resource.data.latestDraftVersion;
       let isDraftSubmit =
-        (prev in ['in_production', 'approved_for_production', 'changes_requested', 'draft_review']) &&
-        next == 'draft_review' &&
+        (
+          (prev in ['in_production', 'approved_for_production', 'draft_review'] &&
+           next == 'draft_review') ||
+          (prev in ['changes_requested', 'changes_done'] &&
+           next == 'changes_done')
+        ) &&
         request.resource.data.latestDraftVersion == resource.data.latestDraftVersion + 1 &&
         (
           (
@@ -360,6 +392,45 @@ service cloud.firestore {
 
       return gateFieldsUnchanged &&
              (isDraftSubmit || isMarkPosted || isOtherAllowedTransition);
+    }
+
+    // Approvers may only record a review decision, never edit content.
+    function isAllowedApproverUpdate() {
+      let prev = resource.data.status;
+      let next = request.resource.data.status;
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let isIdeaReview =
+        prev in ['idea_pending', 'idea_rejected'] &&
+        next in ['approved_for_production', 'idea_rejected'] &&
+        prev != next &&
+        changed.hasOnly([
+          'status', 'gate1ReviewedBy', 'gate1ReviewedAt', 'gate1Feedback',
+          'updatedAt', 'updatedByUid', 'updatedByName'
+        ]);
+      let isDraftReview =
+        prev in ['draft_review', 'changes_done'] &&
+        next in ['approved_to_post', 'changes_requested'] &&
+        changed.hasOnly([
+          'status', 'gate2ReviewedBy', 'gate2ReviewedAt', 'gate2Feedback',
+          'updatedAt', 'updatedByUid', 'updatedByName'
+        ]);
+      return isIdeaReview || isDraftReview;
+    }
+
+    function isValidScriptFile(data) {
+      let allowed = ['fileName', 'fileDataUrl', 'uploadedByUid', 'uploadedAt'];
+      return hasRequiredFields(allowed) &&
+             hasOnlyAllowedFields(allowed) &&
+             isValidString(data.fileName, 1, 200) &&
+             isValidString(data.fileDataUrl, 1, 950000) &&
+             data.uploadedByUid == request.auth.uid &&
+             data.uploadedAt is timestamp;
+    }
+
+    function isAllowedContentUpdate(role) {
+      return role in ['admin', 'manager'] ||
+             (role in ['creator', 'member'] && isAllowedCreatorContentUpdate()) ||
+             (role == 'approver' && isAllowedApproverUpdate());
     }
 
     function isValidDraft(data) {
@@ -408,7 +479,7 @@ service cloud.firestore {
              hasOnlyAllowedFields(allowed) &&
              isValidString(data.authorUid, 1, 128) &&
              isValidString(data.authorName, 0, 100) &&
-             data.authorRole in ['manager', 'member'] &&
+             data.authorRole in ['admin', 'creator', 'approver'] &&
              data.actionType in validActions &&
              isNullableInt(data.draftVersion, 0) &&
              isNullableString(data.timestampLabel, 0, 40) &&
@@ -430,26 +501,27 @@ service cloud.firestore {
     // ===============================================================
 
     // Role preassignments: signed-in user may get ONLY their own email doc;
-    // managers may get, list, and write any preassignment.
+    // admins may get, list, and write any preassignment.
     match /rolePreassignments/{normalizedEmail} {
       allow get: if isAuthenticated() &&
-                    ((hasAuthEmail() && normalizedEmail == authEmailLower()) || isManager());
-      allow list: if isManager();
-      allow create, update: if isManager() &&
+                    ((hasAuthEmail() && normalizedEmail == authEmailLower()) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
                                isValidRolePreassignment(request.resource.data, normalizedEmail);
-      allow delete: if isManager();
+      allow delete: if isAdmin();
     }
 
-    // Users: authenticated team directory read; self-create with preassigned manager check;
-    // strict self-update vs manager role/teamTag update; deletes denied.
+    // Users: authenticated team directory read; self-create with preassigned role check;
+    // strict self-update vs admin role/teamTag update; deletes denied.
     match /users/{uid} {
       allow read: if isAuthenticated();
       allow create: if isOwner(uid) &&
                        uidUnchanged() &&
                        isValidUser(request.resource.data, uid) &&
                        (!hasAuthEmail() || request.resource.data.email.lower() == authEmailLower()) &&
-                       (request.resource.data.role == 'member' ||
-                        (request.resource.data.role == 'manager' && isPreassignedManager()));
+                       (request.resource.data.role == 'creator' ||
+                        (request.resource.data.role in ['admin', 'approver'] &&
+                         hasPreassignedRole(request.resource.data.role)));
       allow update: if isAuthenticated() &&
                        uidNotModified() &&
                        isValidUser(request.resource.data, uid) &&
@@ -458,7 +530,7 @@ service cloud.firestore {
                          (isOwner(uid) &&
                           request.resource.data.diff(resource.data).affectedKeys()
                             .hasOnly(['displayName', 'photoURL', 'teamTag', 'updatedAt'])) ||
-                         (isManager() &&
+                         (isAdmin() &&
                           request.resource.data.diff(resource.data).affectedKeys()
                             .hasOnly(['role', 'teamTag', 'updatedAt']))
                        );
@@ -472,23 +544,35 @@ service cloud.firestore {
                        isValidContentItem(request.resource.data) &&
                        request.resource.data.createdByUid == request.auth.uid &&
                        hasValidUpdatedByUidOnCreate() &&
-                       (isManager() || isCleanInitialSubmission(request.resource.data));
+                       (isAdmin() ||
+                        (isCreator() && isCleanInitialSubmission(request.resource.data)));
       allow update: if isAuthenticated() &&
                        isValidContentItem(request.resource.data) &&
                        areImmutableFieldsUnchanged(['createdByUid', 'createdAt']) &&
                        hasValidUpdatedByUidOnUpdate() &&
-                       (isManager() || isAllowedMemberContentUpdate());
-      allow delete: if isManager();
+                       isAllowedContentUpdate(
+                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role);
+      allow delete: if isAdmin();
 
-      // Draft version history: append-only for members, deletable only by managers
+      // Uploaded script document: one per item, replaceable by creators.
+      match /scripts/{scriptId} {
+        allow read: if isAuthenticated();
+        allow create, update: if (isAdmin() || isCreator()) &&
+                                 scriptId == 'current' &&
+                                 isValidScriptFile(request.resource.data) &&
+                                 existsAfter(/databases/$(database)/documents/contentItems/$(itemId));
+        allow delete: if isAdmin();
+      }
+
+      // Draft version history: append-only, deletable only by admins
       match /drafts/{draftId} {
         allow read: if isAuthenticated();
-        allow create: if isAuthenticated() &&
+        allow create: if (isAdmin() || isCreator()) &&
                          isValidDraft(request.resource.data) &&
                          request.resource.data.submittedByUid == request.auth.uid &&
                          existsAfter(/databases/$(database)/documents/contentItems/$(itemId));
         allow update: if false;
-        allow delete: if isManager();
+        allow delete: if isAdmin();
       }
 
       // Comments & workflow audit trail: strictly append-only
@@ -497,22 +581,24 @@ service cloud.firestore {
         allow create: if isAuthenticated() &&
                          isValidComment(request.resource.data) &&
                          request.resource.data.authorUid == request.auth.uid &&
-                         request.resource.data.authorRole == (isManager() ? 'manager' : 'member') &&
-                         (!(request.resource.data.actionType in [
-                           'gate1_approve', 'gate1_reject',
-                           'gate2_approve', 'gate2_request_changes'
-                         ]) || isManager()) &&
+                         hasUserDoc() &&
+                         request.resource.data.authorRole == callerRole() &&
+                         // Upload/publish events come from creators; comments
+                         // and review decisions come from approvers.
+                         (isAdmin() ||
+                          (request.resource.data.actionType in ['draft_submit', 'posted']
+                            ? isCreator() : isApprover())) &&
                          existsAfter(/databases/$(database)/documents/contentItems/$(itemId));
         allow update, delete: if false;
       }
     }
 
-    // Hashtag presets: shared team presets; delete restricted to managers
+    // Hashtag presets: shared team presets; delete restricted to admins
     match /hashtagPresets/{presetId} {
       allow read: if isAuthenticated();
-      allow create, update: if isAuthenticated() &&
+      allow create, update: if (isAdmin() || isCreator()) &&
                                isValidHashtagPreset(request.resource.data);
-      allow delete: if isManager();
+      allow delete: if isAdmin();
     }
 
     // Social media insights: written only by the server (Firebase Admin SDK)

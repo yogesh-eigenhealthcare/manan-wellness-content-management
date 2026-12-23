@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { useAuth } from "@/contexts/AuthContext";
-import type { UserRole } from "@/types/content";
+import { ROLE_LABELS, type UserRole } from "@/types/content";
 
 interface TeamRolesModalProps {
   open: boolean;
@@ -16,15 +16,15 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
     profile,
     teamUsers,
     preassignments,
-    isManager,
+    isAdmin,
     updateMemberRole,
     saveRolePreassignment,
     removeRolePreassignment,
   } = useAuth();
 
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<UserRole>("manager");
-  const [teamTag, setTeamTag] = useState("Marketing Manager");
+  const [role, setRole] = useState<UserRole>("creator");
+  const [teamTag, setTeamTag] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -49,14 +49,14 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
       open={open}
       onClose={onClose}
       titleId="team-roles-title"
-      title="Team Directory & Manager Roles"
-      subtitle="Everyone can sign in to collaborate; only Managers can approve pending ideas and final review drafts."
+      title="Team directory and roles"
+      subtitle="Creators upload, approvers comment and approve, admins manage everything."
       maxWidthClass="max-w-3xl"
     >
       <div className="space-y-5">
-        {!isManager ? (
+        {!isAdmin ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
-            You are signed in as a <strong>Team Member</strong>. To configure the initial Manager email before anyone is promoted, add it to{" "}
+            Only an admin can change roles. To set up the first admin, add the email to{" "}
             <code className="rounded bg-amber-100 px-1 py-0.5">scripts/managers.json</code>{" "}
             and run <code className="rounded bg-amber-100 px-1 py-0.5">npm run seed:managers</code>.
           </div>
@@ -67,7 +67,7 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
           >
             <div className="flex items-center gap-2 text-sm font-semibold text-teal-950">
               <UserPlus className="h-4 w-4 text-teal-700" />
-              Pre-assign Manager / Team Role by Email
+              Pre-assign role by email
             </div>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-4">
               <input
@@ -76,7 +76,7 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
                 spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="manager@mananwellness.com"
+                placeholder="name@mananwellness.com"
                 className="sm:col-span-2 rounded-lg border border-teal-200 bg-white px-3 py-2 text-sm"
               />
               <select
@@ -85,8 +85,11 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
                 onChange={(e) => setRole(e.target.value as UserRole)}
                 className="rounded-lg border border-teal-200 bg-white px-2.5 py-2 text-sm"
               >
-                <option value="manager">Manager</option>
-                <option value="member">Member</option>
+                {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
               <button
                 type="submit"
@@ -100,7 +103,7 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
               type="text"
               value={teamTag}
               onChange={(e) => setTeamTag(e.target.value)}
-              placeholder="Team label (e.g. Marketing Manager, Animation Team)"
+              placeholder="Team label"
               className="w-full rounded-lg border border-teal-200 bg-white px-3 py-1.5 text-xs"
             />
             {msg ? (
@@ -135,7 +138,7 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
                   </div>
                 </div>
 
-                {isManager ? (
+                {isAdmin ? (
                   <div className="flex items-center gap-2">
                     <select
                       aria-label={`Role for ${u.displayName}`}
@@ -146,20 +149,23 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
                       }
                       className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
                     >
-                      <option value="manager">Manager (Can Approve)</option>
-                      <option value="member">Team Member</option>
+                      {Object.entries(ROLE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
                     </select>
                   </div>
                 ) : (
                   <span
                     className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                      u.role === "manager"
+                      u.role === "admin"
                         ? "bg-teal-100 text-teal-800"
                         : "bg-slate-100 text-slate-700"
                     }`}
                   >
-                    {u.role === "manager" ? <ShieldCheck className="h-3.5 w-3.5" /> : null}
-                    {u.role === "manager" ? "Manager" : "Member"}
+                    {u.role === "admin" ? <ShieldCheck className="h-3.5 w-3.5" /> : null}
+                    {ROLE_LABELS[u.role]}
                   </span>
                 )}
               </div>
@@ -167,7 +173,7 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
           </div>
         </div>
 
-        {isManager && preassignments.length > 0 ? (
+        {isAdmin && preassignments.length > 0 ? (
           <div>
             <h2 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
               Pre-assigned Email Rules ({preassignments.length})
@@ -181,7 +187,7 @@ export function TeamRolesModal({ open, onClose }: TeamRolesModalProps) {
                   <div>
                     <span className="font-semibold text-slate-800">{p.email}</span>
                     <span className="ml-2 rounded bg-teal-100 px-1.5 py-0.5 font-semibold text-teal-800">
-                      {p.role}
+                      {ROLE_LABELS[p.role]}
                     </span>
                     {p.teamTag ? (
                       <span className="ml-2 text-slate-500">{p.teamTag}</span>

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { syncSeo, type SeoPart } from "@/lib/server/seo/sync";
-import { errorResponseBody, HttpError, isCronRequest, requireManager } from "@/lib/server/requestAuth";
+import { errorResponseBody, HttpError, isCronRequest, requireAdmin } from "@/lib/server/requestAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,10 +21,10 @@ const PARTS: Record<string, SeoPart[]> = {
   all: ["search", "audit"],
 };
 
-/** Manager "Run audit" / "Refresh". Body: { part?: "audit" | "search" | "all" } */
+/** Admin "Run audit" / "Refresh". Body: { part?: "audit" | "search" | "all" } */
 export async function POST(req: NextRequest) {
   try {
-    await requireManager(req);
+    await requireAdmin(req);
     const body = (await req.json().catch(() => ({}))) as { part?: unknown };
     const part = body.part === undefined ? "all" : body.part;
     if (typeof part !== "string" || !(part in PARTS)) throw new HttpError(400, "Unknown part.");

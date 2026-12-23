@@ -1,16 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
+import { PlatformPicker } from "@/components/ui/PlatformPicker";
 import { ModalDialog } from "@/components/ui/ModalDialog";
 import { VideoPlayerCard } from "@/components/video/VideoPlayerCard";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  SCRIPT_FILE_ACCEPT,
+  prepareScriptFile,
+  type PreparedScriptFile,
+} from "@/lib/fileUpload";
 import type { SubmitIdeaInput } from "@/hooks/useContentItems";
 import {
   FORMAT_OPTIONS,
-  TEAM_ASSIGNEE_OPTIONS,
   TOPIC_OPTIONS,
+  approverNames,
   type ContentFormat,
   type EffortLevel,
   type HashtagPreset,
+  type PostPlatform,
 } from "@/types/content";
 
 interface SubmitIdeaModalProps {
@@ -26,16 +34,18 @@ export function SubmitIdeaModal({
   hashtagPresets,
   onSubmit,
 }: SubmitIdeaModalProps) {
+  const { teamUsers } = useAuth();
+  const approvers = approverNames(teamUsers);
   const [format, setFormat] = useState<ContentFormat>("reel");
   const [title, setTitle] = useState("");
   const [topicType, setTopicType] = useState<string>("General");
   const [effortLevel, setEffortLevel] = useState<EffortLevel>("low");
   const [referenceUrl, setReferenceUrl] = useState("");
-  const [referenceBackupUrl, setReferenceBackupUrl] = useState("");
-  const [referenceNotes, setReferenceNotes] = useState("");
-  const [adaptationIdea, setAdaptationIdea] = useState("");
   const [callToAction, setCallToAction] = useState("");
-  const [scriptUrl, setScriptUrl] = useState("");
+  const [scriptMode, setScriptMode] = useState<"write" | "upload">("write");
+  const [scriptText, setScriptText] = useState("");
+  const [scriptFile, setScriptFile] = useState<PreparedScriptFile | null>(null);
+  const [platforms, setPlatforms] = useState<PostPlatform[]>([]);
   const [hashtagsRaw, setHashtagsRaw] = useState("");
   const [assignedTo, setAssignedTo] = useState<string[]>([]);
   const [isPriority, setIsPriority] = useState(false);
@@ -54,15 +64,29 @@ export function SubmitIdeaModal({
     setTopicType("General");
     setEffortLevel("low");
     setReferenceUrl("");
-    setReferenceBackupUrl("");
-    setReferenceNotes("");
-    setAdaptationIdea("");
     setCallToAction("");
-    setScriptUrl("");
+    setScriptMode("write");
+    setScriptText("");
+    setScriptFile(null);
+    setPlatforms([]);
     setHashtagsRaw("");
     setAssignedTo([]);
     setIsPriority(false);
     setError(null);
+  };
+
+  const handleScriptFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    setScriptFile(null);
+    setError(null);
+    if (!file) return;
+    try {
+      setScriptFile(await prepareScriptFile(file));
+    } catch (err: unknown) {
+      input.value = "";
+      setError(err instanceof Error ? err.message : "Could not load file");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -87,12 +111,14 @@ export function SubmitIdeaModal({
         topicType,
         effortLevel,
         referenceUrl,
-        referenceBackupUrl,
-        referenceNotes,
-        adaptationIdea,
+        referenceBackupUrl: "",
+        referenceNotes: "",
+        adaptationIdea: "",
         callToAction,
-        scriptUrl,
-        scriptText: "",
+        scriptUrl: "",
+        scriptText: scriptMode === "write" ? scriptText : "",
+        scriptFile: scriptMode === "upload" ? scriptFile : null,
+        platforms,
         hashtags,
         assignedTo,
         targetPostDate: typeof targetPostDate === "string" && targetPostDate ? targetPostDate : null,
@@ -114,7 +140,7 @@ export function SubmitIdeaModal({
       onClose={onClose}
       titleId="submit-idea-title"
       title="Submit new content idea"
-      subtitle="Share a reference link and adaptation note for manager approval"
+      subtitle="Share a reference link and adaptation note for approval"
       maxWidthClass="max-w-4xl"
     >
       <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
@@ -239,41 +265,6 @@ export function SubmitIdeaModal({
 
           <div>
             <label
-              htmlFor="idea-backup-url"
-              className="mb-1 block text-xs text-[var(--text-muted)]"
-            >
-              Backup Drive / MP4 link (optional)
-            </label>
-            <input
-              id="idea-backup-url"
-              type="url"
-              spellCheck={false}
-              value={referenceBackupUrl}
-              onChange={(e) => setReferenceBackupUrl(e.target.value)}
-              placeholder="https://drive.google.com/file/d/..."
-              className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="idea-adaptation"
-              className="mb-1 block text-xs text-[var(--text-muted)]"
-            >
-              Manan Wellness adaptation idea
-            </label>
-            <textarea
-              id="idea-adaptation"
-              rows={2}
-              value={adaptationIdea}
-              onChange={(e) => setAdaptationIdea(e.target.value)}
-              placeholder="How our team should recreate this concept"
-              className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label
               htmlFor="idea-cta"
               className="mb-1 block text-xs text-[var(--text-muted)]"
             >
@@ -291,10 +282,22 @@ export function SubmitIdeaModal({
 
           <div>
             <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
+              Upload platform
+            </span>
+            <PlatformPicker value={platforms} onChange={setPlatforms} />
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-xs text-[var(--text-muted)]">
               Suggested assignee
             </span>
             <div className="flex flex-wrap gap-1.5">
-              {TEAM_ASSIGNEE_OPTIONS.map((p) => (
+              {approvers.length === 0 ? (
+                <p className="text-xs text-[var(--text-muted)]">
+                  No approvers yet. An admin can add them in Settings.
+                </p>
+              ) : null}
+              {approvers.map((p) => (
                 <button
                   key={p}
                   type="button"
@@ -352,44 +355,55 @@ export function SubmitIdeaModal({
             <VideoPlayerCard
               label="Reference preview"
               url={referenceUrl}
-              backupUrl={referenceBackupUrl}
               emptyHint="Paste a reference URL on the left to preview it here."
             />
 
-            <div>
-              <label
-                htmlFor="idea-script-doc"
-                className="mb-1 block text-xs text-[var(--text-muted)]"
-              >
-                Google Doc script URL (optional)
-              </label>
-              <input
-                id="idea-script-doc"
-                type="url"
-                spellCheck={false}
-                value={scriptUrl}
-                onChange={(e) => setScriptUrl(e.target.value)}
-                placeholder="https://docs.google.com/document/d/..."
-                className="studio-input h-9 w-full rounded-lg border px-3 text-sm"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="idea-ref-notes"
-                className="mb-1 block text-xs text-[var(--text-muted)]"
-              >
-                Editing and music notes
-              </label>
-              <textarea
-                id="idea-ref-notes"
-                rows={2}
-                value={referenceNotes}
-                onChange={(e) => setReferenceNotes(e.target.value)}
-                placeholder="Notes on pacing, audio, or caption style"
-                className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
-              />
-            </div>
+            <fieldset>
+              <legend className="mb-1.5 text-xs text-[var(--text-muted)]">Script</legend>
+              <div className="mb-2 flex gap-2">
+                {(["write", "upload"] as const).map((mode) => (
+                  <label
+                    key={mode}
+                    className="studio-raised inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium"
+                  >
+                    <input
+                      type="radio"
+                      name="script-mode"
+                      checked={scriptMode === mode}
+                      onChange={() => {
+                        setScriptMode(mode);
+                        setScriptFile(null);
+                      }}
+                    />
+                    <span>{mode === "write" ? "Write script" : "Upload script"}</span>
+                  </label>
+                ))}
+              </div>
+              {scriptMode === "write" ? (
+                <textarea
+                  aria-label="Script"
+                  rows={6}
+                  maxLength={15000}
+                  value={scriptText}
+                  onChange={(e) => setScriptText(e.target.value)}
+                  placeholder="Hook, lines, or scene breakdown"
+                  className="studio-input w-full rounded-lg border px-3 py-2 text-sm"
+                />
+              ) : (
+                <>
+                  <input
+                    type="file"
+                    aria-label="Script file"
+                    accept={SCRIPT_FILE_ACCEPT}
+                    onChange={handleScriptFile}
+                    className="studio-input block w-full cursor-pointer rounded-lg border px-3 py-2 text-xs"
+                  />
+                  <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                    PDF, Word or text file up to 650 KB
+                  </p>
+                </>
+              )}
+            </fieldset>
           </div>
 
           <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
@@ -399,7 +413,7 @@ export function SubmitIdeaModal({
                   Mark as priority for review
                 </span>
                 <p className="text-[11px] text-[var(--text-muted)]">
-                  Highlights this idea at the top of the manager dashboard review queue.
+                  Highlights this idea at the top of the dashboard review queue.
                 </p>
               </div>
               <input

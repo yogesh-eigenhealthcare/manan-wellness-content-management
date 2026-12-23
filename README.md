@@ -4,32 +4,32 @@ Two-gate Instagram Reel & Content Approval Platform built with **Next.js (App Ro
 
 ## Workflow (Two Approval Gates)
 
-1. **Gate 1 — Idea Review**: Any team member submits a reference reel/carousel link, topic, effort level, CTA, and adaptation idea (`idea_pending`). Only a **Manager** can approve it for recreation (`approved_for_production`) or park/decline it (`idea_rejected`).
-2. **Production & Draft Link**: Team members work on approved items (`in_production`), edit inline scripts/hashtags or link Google Docs, and paste a recreated draft video link (`draft_review`) — supporting Google Drive, YouTube/Shorts, Vimeo, Loom, Streamable, and direct `.mp4` links.
-3. **Gate 2 — Final Video Review**: The **Manager** watches the reference video and the recreated draft **side-by-side**, then approves for posting (`approved_to_post`) or requests changes (`changes_requested`) so the team can submit `v2`, `v3`, etc.
-4. **Publishing**: Team copies caption + hashtags and marks the item `posted` with the live Instagram link.
+1. **Gate 1 — Idea Review**: A Creator or Admin submits a reference link, topic, effort level, CTA, and adaptation idea (**Idea**). An **Approver** or Admin approves it (**Approved idea**) or parks it.
+2. **Production & Draft Link**: Creators work on approved ideas, edit scripts and hashtags, and submit a draft (**Content for review**) — Google Drive, YouTube/Shorts, Vimeo, Loom, Streamable, direct `.mp4` links, or an image/PDF upload.
+3. **Gate 2 — Final Video Review**: An **Approver** or Admin approves the draft (**Ready to post**) or requests changes (**Changes requested**). A revised draft moves to **Changes done** and is reviewed again.
+4. **Publishing**: A Creator or Admin copies caption + hashtags and marks the item **Posted** with the live Instagram link.
 
 ---
 
-## Adding the Marketing Manager Email (Before or After Launch)
+## Roles
 
-1. Open `scripts/managers.json` and add the manager's email address:
+| Role | Can do |
+| --- | --- |
+| **Admin** | Everything, including managing roles, connected accounts and deleting items. |
+| **Creator** | Submit ideas, edit references and scripts, upload drafts, mark posted, read comments. |
+| **Approver** | Comment, approve ideas and drafts, request changes. |
+
+Admins assign roles in **Settings → Team roles and permissions**, either for a signed-in user or in advance by email. Anyone who signs in without a pre-assigned role is a Creator. Accounts stored as `manager` or `member` are treated as Admin and Creator.
+
+Suggested assignees are the signed-in users with the Approver role.
+
+## Adding the first Admin
+
+1. Add the email address to `scripts/managers.json`:
    ```json
-   {
-     "managers": [
-       {
-         "email": "manager@mananwellness.com",
-         "teamTag": "Marketing Manager"
-       }
-     ]
-   }
+   { "managers": [{ "email": "admin@mananwellness.com", "teamTag": "Admin" }] }
    ```
-2. Run:
-   ```bash
-   npm run seed:managers
-   ```
-   *(Or pass an email directly: `node scripts/seed-managers.mjs --email=manager@mananwellness.com`.)*
-3. Once at least one Manager is signed in, they can also promote/demote team members and manage pre-assigned emails directly in the **Team Roles** modal inside the app.
+2. Run `npm run seed:managers` *(or `node scripts/seed-managers.mjs --email=admin@mananwellness.com`)*.
 
 ```bash
 GOOGLE_APPLICATION_CREDENTIALS="./scripts/service-account.json" npm run seed:managers
@@ -110,7 +110,7 @@ current tab when Firebase's OAuth helper is served from the same origin.
 
 `/social-insights` shows followers, views, engagement and top posts pulled from each connected platform. It is separate from `/insights`, which covers the studio pipeline.
 
-**How it works:** a manager connects each account once from **Settings → Connected social accounts**. The server (Next.js route handlers on Vercel) stores the OAuth tokens encrypted in `socialTokens`, which clients can never read. A daily Vercel Cron job (`vercel.json`, 01:30 UTC) calls `/api/social/sync`, which writes `socialAccounts`, `socialDaily/{platform}_{date}` and `socialPosts/{platform}_{postId}`. The page reads those snapshots live. Posts are linked to studio items by matching the item's published link (set with "Mark posted").
+**How it works:** an admin connects each account once from **Settings → Connected social accounts**. The server (Next.js route handlers on Vercel) stores the OAuth tokens encrypted in `socialTokens`, which clients can never read. A daily Vercel Cron job (`vercel.json`, 01:30 UTC) calls `/api/social/sync`, which writes `socialAccounts`, `socialDaily/{platform}_{date}` and `socialPosts/{platform}_{postId}`. The page reads those snapshots live. Posts are linked to studio items by matching the item's published link (set with "Mark posted").
 
 ### 1. Server environment variables (Vercel → Settings → Environment Variables)
 
@@ -133,14 +133,14 @@ Settings shows the exact redirect URI for each platform. It has the form `https:
 | Facebook | Same or another Meta app → Facebook Login for Business | `pages_show_list`, `pages_read_engagement`, `read_insights`, and the redirect URI as a valid OAuth redirect | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, optional `FACEBOOK_PAGE_ID` |
 | LinkedIn | LinkedIn Developer Portal | Apply for the **Community Management API**. This needs a registered company, a business email, and verification by a Page super admin. Scopes `r_organization_social` and `rw_organization_admin`. Add the redirect URI. | `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, optional `LINKEDIN_ORGANIZATION_ID` |
 
-**YouTube without signing in to the channel (channel ID mode):** if company policy doesn't allow OAuth access to the channel, create an **API key** instead. In Google Cloud, go to APIs & Services → Credentials → Create credentials → API key, and restrict it to "YouTube Data API v3". Set `YOUTUBE_API_KEY`. In Settings, a manager then pastes the channel ID (`UC...`), @handle or channel link and clicks **Add channel**. This mode reads public numbers only: subscribers (YouTube rounds them), total views, and each video's views, likes and comments. Daily views and subscriber change are worked out from one day's sync to the next, so they start the day after the channel is added. Watch time is not available in this mode. No OAuth consent screen, scopes or verification are needed.
+**YouTube without signing in to the channel (channel ID mode):** if company policy doesn't allow OAuth access to the channel, create an **API key** instead. In Google Cloud, go to APIs & Services → Credentials → Create credentials → API key, and restrict it to "YouTube Data API v3". Set `YOUTUBE_API_KEY`. In Settings, an admin then pastes the channel ID (`UC...`), @handle or channel link and clicks **Add channel**. This mode reads public numbers only: subscribers (YouTube rounds them), total views, and each video's views, likes and comments. Daily views and subscriber change are worked out from one day's sync to the next, so they start the day after the channel is added. Watch time is not available in this mode. No OAuth consent screen, scopes or verification are needed.
 
 While a Meta app is in development mode, only people with a role on the app can connect. Because we read our own accounts, Standard Access is enough and no App Review is needed.
 
 ### 3. Connect and check
 
-1. Open **Settings → Connected social accounts** as a manager and click **Connect** for each platform. The first sync runs right away and backfills 28 days.
-2. Open **Social Media Insights**. Managers can click **Refresh now** at any time.
+1. Open **Settings → Connected social accounts** as an admin and click **Connect** for each platform. The first sync runs right away and backfills 28 days.
+2. Open **Social Media Insights**. Admins can click **Refresh now** at any time.
 3. Locally, set the same variables in `.env.local`, use `http://localhost:3000/api/social/callback/<platform>` as an extra redirect URI, and trigger a sync with `curl -H "Authorization: Bearer $CRON_SECRET" http://localhost:3000/api/social/sync`.
 
 **Platform limits to know:** Instagram keeps account metrics for about 90 days, and some need 100 or more followers. Meta has replaced most "reach" and "impressions" metrics with "views". YouTube Analytics data arrives 2 to 3 days late. Each sync re-reads the last 7 days so late numbers fill in.
