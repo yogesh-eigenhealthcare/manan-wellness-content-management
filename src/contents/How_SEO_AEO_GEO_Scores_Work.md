@@ -1,5 +1,5 @@
 ---
-title: How the SEO, AEO and GEO scores work
+title: How the SEO, AEO and GEO scores work in this website
 description: What the SEO & AI Search page measures, how each score is calculated, and how to raise it.
 category: General
 date: 2026-12-18
