@@ -1,5 +1,5 @@
 ---
-title: Manan Wellness SEO AEO GEO Plan
+title: Manan Wellness website SEO AEO GEO Plan
 description: Plan for improving SEO, AEO & GEO of mananwellness.com
 category: General
 date: 2026-12-18

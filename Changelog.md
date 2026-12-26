@@ -4,6 +4,89 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 
 ---
 
+## [2026-12-23] - Three Roles, Invite-Only Access, New Workflow Labels & Script Uploads
+
+### 👥 Three roles: Admin, Creator and Approver
+
+- Replaced the two roles (Manager and Member) with three (`UserRole` in `src/types/content.ts`, with `ROLE_LABELS`):
+
+  | Role | Can do |
+  | --- | --- |
+  | **Admin** | Everything, including managing roles, connected accounts and analytics syncs, and deleting items. |
+  | **Creator** | Submit ideas, edit references and scripts, upload drafts, mark items posted, read comments. |
+  | **Approver** | Comment, approve or park ideas, approve drafts or request changes. Approvers see the brief read-only. |
+
+- Existing accounts keep working: `normalizeRole` treats a stored `manager` as Admin and `member` as Creator, in the app, the server and `firestore.rules`.
+- `AuthContext` now exposes `role`, `isAdmin`, `canCreate`, `canReview` and `teamUsers` instead of `isManager`. Buttons and forms across the Dashboard, Content, Board, Posting Calendar, item page and Settings are shown only to roles allowed to use them (for example, **Submit idea** only for Creators and Admins).
+- Server routes now call `requireAdmin` (renamed from `requireManager`). This covers social accounts, analytics and SEO sync and status, and the YouTube channel route. `requireMember` accepts all three roles plus the old ones.
+- Workflow transitions are defined per role in `src/lib/workflow.ts` (`CREATOR_TRANSITIONS`, `APPROVER_TRANSITIONS`, `ADMIN_TRANSITIONS`). Approvers can change only approval fields; only Admins can change the assignees or effort level while approving.
+- **Team roles** modal and `scripts/seed-managers.mjs`: role choices are Admin, Creator and Approver. The seed script now creates Admins (`teamTag: "Admin"`), and `scripts/managers.json` was updated to match.
+- **Suggested assignees** are now the signed-in users with the Approver role (`approverNames`). The hard-coded team list (`TEAM_ASSIGNEE_OPTIONS`) is gone. The assignee filters on `/content` and `/board` list the Approvers plus any name already saved on an item (`assigneeFilterOptions`).
+- Comments show the author's role (Admin, Creator or Approver).
+
+### 🔄 Workflow labels and the new "Changes done" stage
+
+- Renamed stages across the board, content table, dashboard, progress bar and item page:
+  - **Idea pending approval** → **Idea**
+  - **Approved to recreate / Approved and in production** → **Approved idea**
+  - **Final video review / Final review** → **Content for review**
+  - **Approved to post** → **Ready to post**
+- New **Changes done** status (`changes_done`): a revised draft submitted after **Changes requested** goes here instead of back to Content for review, so reviewers can tell a re-submission from a first draft (`draftSubmitStatus`). Approvers and Admins can approve it or request more changes.
+- Added a **Changes done** column on `/board`, a stage filter on `/content` and a dashboard count. The progress bar shows "Changes done" at the review step.
+- Status descriptions no longer mention "Marketing Manager"; they now say "approver" or "approval".
+
+### 💡 Idea submission form
+
+- New **Upload platform** picker (Instagram, YouTube, LinkedIn; more than one allowed). It uses the new `PlatformPicker` component and saves `platforms` on the item. It can also be edited on the item page, and shows in the brief.
+- New **Script** field with a choice:
+  - **Write script**: saved as the inline script (`scriptText`).
+  - **Upload script**: a PDF, Word (`.doc`, `.docx`) or `.txt` file up to 650 KB (`prepareScriptFile` in `src/lib/fileUpload.ts`).
+- Removed the backup link, adaptation idea, Google Doc script URL and editing notes fields from the form, to keep it short. They can still be filled in on the item page.
+- The idea and its script file are saved together in one Firestore batch.
+
+### 📄 Script files on the item page
+
+- The **Script file** row on the item page lets Creators and Admins upload or replace the script file and anyone download it.
+- The file is stored in the `contentItems/{id}/scripts/current` subcollection, and only its name (`scriptFileName`) is kept on the item. Lists and boards don't download file contents; the file is fetched only when someone clicks download (`getScriptFileUrl`).
+
+### 🔐 Invite-only access
+
+- Only people an Admin has added by email can use the studio. Signing in with an email that hasn't been added deletes that new login and shows *"This email has not been added to the team. Ask an admin to add it, then try again."*
+- Email-and-password accounts must verify their email first. A verification link is sent automatically. Google sign-in works straight away.
+- The dashboard only appears once the team profile is confirmed (`admitUser` in `AuthContext.tsx`). If an Admin removes someone, they're signed out with *"Your access was removed."*
+- **Settings → Team roles and permissions**:
+  - **Add a user by email** with a role.
+  - Change a member's role with **Save**.
+  - **Remove** a member, which deletes their profile and invite (`removeMember`). Admins can't remove themselves.
+  - **Show more / Show less** for long lists.
+- The login screen now says "Invited team members only", and the sign-up link reads "Added by an admin? Create your password".
+
+### 🧩 Item page refactor (`ContentDetailView.tsx`)
+
+- Approvers see a read-only **Reference details and brief** summary instead of a disabled form. It shows only filled-in fields: title, format, topic, effort, target date, upload platforms, assigned team, reference links, adaptation idea, editing notes and call to action.
+- "Created by" and "Last updated by" details were moved into a shared block used in both the edit form and the read-only view.
+
+### 🔒 Firestore rules and tests
+
+- Rules check each role: Admins can do everything; Creators can create and edit content, drafts and script files; Approvers can only comment and approve. A new `scripts` subcollection is checked by `isValidScriptFile`.
+- Invite-only:
+  - A `users` profile can be created only for a verified email with an invite in `rolePreassignments`.
+  - Every other collection requires a team profile (`hasUserDoc()` instead of just being signed in).
+  - Admins can delete other members' profiles.
+- New rules tests:
+  - approvers limited to comments and review, and creators to content;
+  - an item with every field filled stays within rule limits;
+  - only verified, invited emails are admitted, and admins can remove members.
+- Updated the `src/lib/workflow.test.ts` tests for the new role transitions and the Changes done stage.
+- These rules must be deployed with the app: `npx firebase-tools deploy --only firestore:rules`.
+
+### 📝 Docs
+
+- `README.md` now covers the three roles, invite-only access and how to add the first Admin. Mentions of "manager" in setup steps now say "admin".
+- Updated the title of `How_SEO_AEO_GEO_Scores_Work.md`.
+
+---
+
 ## [2026-12-18] - Docs, SEO & AI Search
 
 ### 📚 Docs page (`/docs`)
