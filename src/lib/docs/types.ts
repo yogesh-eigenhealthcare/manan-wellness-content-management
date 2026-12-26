@@ -1,7 +1,13 @@
-/** Frontmatter-derived metadata for one markdown file in `src/contents`. */
+export type DocType = "markdown" | "pdf";
+
+/** Metadata for one markdown or PDF file in `src/contents`. */
 export interface DocMeta {
-  /** Path inside src/contents without the extension, e.g. "brand/voice". */
+  /**
+   * Path inside src/contents. Markdown drops the extension ("brand/voice");
+   * PDFs keep it ("brand/guide.pdf"), so the two can share a name.
+   */
   slug: string;
+  type: DocType;
   title: string;
   description: string | null;
   /** Sidebar group. Defaults to the sub-folder name, or "General". */
@@ -12,8 +18,12 @@ export interface DocMeta {
 }
 
 export interface DocFull extends DocMeta {
-  /** Markdown body with the frontmatter removed. */
+  /** Markdown body with the frontmatter removed. Empty for PDFs. */
   content: string;
+}
+
+export function isPdfSlug(slug: string): boolean {
+  return /\.pdf$/i.test(slug);
 }
 
 export const DEFAULT_DOC_CATEGORY = "General";
@@ -44,14 +54,14 @@ export function sortDocs<T extends DocMeta>(docs: T[], sort: DocSort = "newest")
 
 /**
  * Resolves a link written inside a doc (e.g. `../brand/voice.md#tone`) to a
- * Docs page URL. Returns null for anything that is not another markdown doc.
+ * Docs page URL. Returns null for anything that is not another markdown or PDF doc.
  */
 export function resolveDocLink(fromSlug: string, href: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith("//") || href.startsWith("#")) {
     return null;
   }
   const [pathPart, hash] = href.split("#", 2);
-  if (!/\.(md|markdown)$/i.test(pathPart)) return null;
+  if (!/\.(md|markdown|pdf)$/i.test(pathPart)) return null;
   const base = pathPart.startsWith("/") ? [] : fromSlug.split("/").slice(0, -1);
   const parts = [...base];
   for (const seg of pathPart.replace(/^\/+/, "").split("/")) {

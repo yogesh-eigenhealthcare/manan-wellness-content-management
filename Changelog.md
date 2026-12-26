@@ -4,6 +4,15 @@ All notable changes and features implemented in the Manan Wellness Content Studi
 
 ---
 
+## [2026-12-26] - PDFs on the Docs Page
+
+- `/docs` now lists PDF files from `src/contents` next to the markdown docs, with a PDF badge. Opening one shows it in the browser's PDF viewer, with **Open in new tab** and **Download** buttons (`src/components/docs/PdfViewer.tsx`).
+- PDFs stay team-only: `/api/docs/<file>.pdf?file=1` needs a signed-in team member, like the rest of the Docs API.
+- The title comes from the file name. An optional `<file>.pdf.md` with frontmatter sets the title, description, category, date, tags or draft.
+- Markdown docs can link to a PDF with a relative path, such as `[Guide](guide.pdf)`.
+
+---
+
 ## [2026-12-23] - Three Roles, Invite-Only Access, New Workflow Labels & Script Uploads
 
 ### 👥 Three roles: Admin, Creator and Approver

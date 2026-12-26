@@ -149,7 +149,7 @@ While a Meta app is in development mode, only people with a role on the app can 
 
 ## Docs (`/docs`)
 
-Team docs are markdown files in `src/contents/`. Add or edit a `.md` file, commit and deploy, and it appears on the **Docs** page for signed-in team members. The page lists every doc in a grid or list view, with search, a category filter and sorting (newest first by default; docs without a `date` go last). Sub-folders become categories. Opening a doc shows its table of contents on the left. Optional frontmatter:
+Team docs are markdown and PDF files in `src/contents/`. Add or edit a file, commit and deploy, and it appears on the **Docs** page for signed-in team members. The page lists every doc in a grid or list view, with search, a category filter and sorting (newest first by default; docs without a `date` go last). Sub-folders become categories. Opening a doc shows its table of contents on the left. Optional frontmatter:
 
 ```yaml
 ---
@@ -162,4 +162,6 @@ draft: false      # true hides the doc
 ---
 ```
 
-Link between docs with relative paths such as `[Tone](tone.md)`. Images should live in `public/` and be linked as `/images/...`.
+**PDFs:** put a `.pdf` file in `src/contents/` and it is listed with a PDF badge and opens in the browser's PDF viewer, with buttons to open it in a new tab or download it. The title comes from the file name. To set a title, description, date or tags, add a markdown file next to it with the same name plus `.md` (for example `guide.pdf.md`) that contains only frontmatter. Keep PDFs under about 4 MB, because Vercel limits function responses to 4.5 MB. File names can use letters, numbers, spaces and `. _ - ( ) & , ' +`.
+
+Link between docs with relative paths such as `[Tone](tone.md)` or `[Guide](guide.pdf)`. Images should live in `public/` and be linked as `/images/...`.

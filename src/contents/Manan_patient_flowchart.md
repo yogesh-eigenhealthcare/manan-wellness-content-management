@@ -8,54 +8,37 @@ tags: [patient funnel, ads, patient communications]
 
 # Manan patient funnel
 
-Ads bring people to the web app or the app, they book, they tick a box, and only then do they get WhatsApp broadcasts. Tap any box or underlined word for the rule behind it.
+Ads bring people to the web app or the app, they book, they tick a box, and only then do they get WhatsApp broadcasts.
 
-ads_click 1 · Ads Manager runs the ads
+## 1. Ads Manager runs the ads
 
-account_balance_wallet **Ad account** Campaign · ad set · ad
+**Ad account:** Campaign · ad set · ad
 
-visibility 2 · Where people see the ad
+## 2. Where people see the ad
 
-thumb_up **Facebook** Feed · Stories · Reels
+| Place | Where it shows |
+| --- | --- |
+| **Facebook** | Feed · Stories · Reels |
+| **Instagram** | Feed · Stories · Reels |
+| **WhatsApp Status** | Not yet |
 
-photo_camera **Instagram** Feed · Stories · Reels
+## 3. The tap splits the budget
 
-donut_large **WhatsApp Status** Not yet
+**The tap:** 85% site or app · 15% chat
 
-call_split 3 · The tap splits the budget
+| Step | Main path · 85% | Side test · 15% (locked) |
+| --- | --- | --- |
+| **They tap** | **Web app:** Book now · **Play Store:** Install now | **Chat ad:** Opens WhatsApp |
+| **They act** | **Sign up and book:** Web app or app | **They message:** Reply, send the link |
+| **We ask for the yes** | **Two unticked boxes:** Reminders · News | **Yes / No buttons:** Unconfirmed |
 
-call_split **The tap** 85% site or app · 15% chat
+## 4. Only people who said yes
 
-trending_up Main path · 85%
+- **No tick:** No WhatsApp
+- **Opt-in register:** Who · which box · wording · when · source
+- **One confirmation:** Reply STOP anytime
 
-lock Side test · locked
+## 5. Broadcasts, now and then
 
-language **Web app** Book now
-
-shop **Play Store** Install now
-
-forum **Chat ad** Opens WhatsApp
-
-event_available **Sign up and book** Web app or app
-
-chat **They message** Reply, send the link
-
-check_box_outline_blank **Two unticked boxes** Reminders · News
-
-smart_button **Yes / No buttons** Unconfirmed
-
-how_to_reg 4 · Only people who said yes
-
-block **No tick** No WhatsApp
-
-fact_check **Opt-in register** Who · which box · wording · when · source
-
-mark_chat_read **One confirmation** Reply STOP anytime
-
-campaign 5 · Broadcasts, now and then
-
-do_not_disturb_on **STOP** Removed same day
-
-campaign **Broadcast** Templates to the yes list
-
-link
+- **Broadcast:** Templates to the yes list
+- **STOP:** Removed same day

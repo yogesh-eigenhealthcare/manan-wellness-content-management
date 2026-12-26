@@ -5,7 +5,7 @@ import { errorResponseBody, requireMember } from "@/lib/server/requestAuth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** Team-only: titles and frontmatter of every markdown file in src/contents. */
+/** Team-only: titles and frontmatter of every markdown and PDF file in src/contents. */
 export async function GET(req: NextRequest) {
   try {
     await requireMember(req);

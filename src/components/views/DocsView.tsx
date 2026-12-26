@@ -8,6 +8,7 @@ import {
   BookOpen,
   CalendarDays,
   FileText,
+  FileType,
   LayoutGrid,
   List,
   ListTree,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { MarkdownArticle, type TocHeading } from "@/components/docs/MarkdownArticle";
+import { PdfViewer } from "@/components/docs/PdfViewer";
 import { fetchDoc, fetchDocList } from "@/lib/docs/api";
 import { DOC_SORT_LABELS, sortDocs, type DocFull, type DocMeta, type DocSort } from "@/lib/docs/types";
 
@@ -23,7 +25,7 @@ const cardClass = "studio-surface rounded-2xl border border-[var(--border-strong
 
 function matches(doc: DocMeta, q: string): boolean {
   if (!q) return true;
-  const hay = [doc.title, doc.description ?? "", doc.category, doc.slug, ...doc.tags]
+  const hay = [doc.title, doc.description ?? "", doc.category, doc.slug, doc.type, ...doc.tags]
     .join(" ")
     .toLowerCase();
   return q
@@ -58,8 +60,8 @@ function EmptyLibrary() {
       <BookOpen className="mx-auto h-6 w-6 text-[var(--text-muted)]" strokeWidth={1.5} />
       <p className="text-sm font-semibold text-[var(--text-primary)]">No docs yet</p>
       <p className="mx-auto max-w-md text-xs leading-6 text-[var(--text-muted)]">
-        Add markdown files (<span className="font-mono">.md</span>) to{" "}
-        <span className="font-mono">src/contents</span> in the repository and deploy. Each file
+        Add markdown (<span className="font-mono">.md</span>) or PDF files to{" "}
+        <span className="font-mono">src/contents</span> in the repository and deploy. Markdown files
         can start with frontmatter such as <span className="font-mono">title</span>,{" "}
         <span className="font-mono">description</span>, <span className="font-mono">category</span>{" "}
         and <span className="font-mono">date</span>.
@@ -94,6 +96,19 @@ function formatDocDate(date: string | null): string | null {
     : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
+function DocIcon({ doc, className }: { doc: DocMeta; className: string }) {
+  const Icon = doc.type === "pdf" ? FileType : FileText;
+  return <Icon className={className} strokeWidth={1.5} />;
+}
+
+function PdfBadge() {
+  return (
+    <span className="rounded border border-[var(--border-strong)] px-1.5 py-px text-[10px] font-semibold text-[var(--text-secondary)]">
+      PDF
+    </span>
+  );
+}
+
 function CategoryBadge({ category }: { category: string }) {
   return (
     <span className="font-mono-meta text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
@@ -114,9 +129,12 @@ function DocGridCard({ doc, index }: { doc: DocMeta; index: number }) {
       style={enterDelay(index)}
       className={`${cardClass} animate-board-card group flex flex-col gap-2 p-5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:shadow-md motion-reduce:hover:translate-y-0`}
     >
-      <CategoryBadge category={doc.category} />
+      <div className="flex items-center justify-between gap-2">
+        <CategoryBadge category={doc.category} />
+        {doc.type === "pdf" && <PdfBadge />}
+      </div>
       <div className="flex items-start gap-2.5">
-        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]" strokeWidth={1.5} />
+        <DocIcon doc={doc} className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-text)]" />
         <p className="text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-text)]">
           {doc.title}
         </p>
@@ -146,9 +164,9 @@ function DocListRow({ doc, index }: { doc: DocMeta; index: number }) {
         href={docHref(doc.slug)}
         className="group flex items-center gap-3 px-4 py-3 transition-colors duration-200 hover:bg-[var(--accent-soft)] sm:px-5"
       >
-        <FileText
+        <DocIcon
+          doc={doc}
           className="h-4 w-4 shrink-0 text-[var(--accent-text)] transition-transform duration-200 group-hover:translate-x-0.5"
-          strokeWidth={1.5}
         />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-[var(--text-primary)] group-hover:text-[var(--accent-text)]">
@@ -161,6 +179,7 @@ function DocListRow({ doc, index }: { doc: DocMeta; index: number }) {
         <div className="hidden shrink-0 flex-wrap items-center justify-end gap-2 md:flex">
           <Tags tags={doc.tags} />
         </div>
+        {doc.type === "pdf" && <PdfBadge />}
         <div className="hidden w-28 shrink-0 text-right sm:block">
           <CategoryBadge category={doc.category} />
         </div>
@@ -397,7 +416,7 @@ function TableOfContents({
   );
 }
 
-/** Reader view: the doc, with its table of contents in the left column. */
+/** Reader view: markdown with its table of contents on the left, or a PDF at full width. */
 function DocReader({ slug, reloadKey }: { slug: string; reloadKey: number }) {
   const [doc, setDoc] = useState<DocFull | null>(null);
   const [loading, setLoading] = useState(true);
@@ -474,31 +493,37 @@ function DocReader({ slug, reloadKey }: { slug: string; reloadKey: number }) {
     );
   }
 
+  const isPdf = doc.type === "pdf";
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <aside className="animate-board-view h-fit lg:sticky lg:top-20 lg:self-start">
-        <div className={`${cardClass} p-3`}>
-          <div className="px-2 pb-3 pt-1">{backLink}</div>
-          <button
-            type="button"
-            onClick={() => setTocOpen((o) => !o)}
-            className="flex w-full items-center gap-2 border-t border-[var(--border-subtle)] px-2 pb-2 pt-3 text-left lg:pointer-events-none"
-          >
-            <ListTree className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
-            <span className="font-mono-meta text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              On this page
-            </span>
-            <span className="ml-auto text-[10px] text-[var(--text-muted)] lg:hidden">
-              {tocOpen ? "Hide" : "Show"}
-            </span>
-          </button>
-          <nav
-            className={`${tocOpen ? "block" : "hidden"} max-h-[60vh] overflow-y-auto overscroll-contain lg:block lg:max-h-[calc(100dvh-13rem)]`}
-          >
-            <TableOfContents headings={headings} onNavigate={() => setTocOpen(false)} />
-          </nav>
-        </div>
-      </aside>
+    <div className={isPdf ? "space-y-4" : "grid gap-6 lg:grid-cols-[260px_minmax(0,1fr)]"}>
+      {isPdf ? (
+        backLink
+      ) : (
+        <aside className="animate-board-view h-fit lg:sticky lg:top-20 lg:self-start">
+          <div className={`${cardClass} p-3`}>
+            <div className="px-2 pb-3 pt-1">{backLink}</div>
+            <button
+              type="button"
+              onClick={() => setTocOpen((o) => !o)}
+              className="flex w-full items-center gap-2 border-t border-[var(--border-subtle)] px-2 pb-2 pt-3 text-left lg:pointer-events-none"
+            >
+              <ListTree className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
+              <span className="font-mono-meta text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                On this page
+              </span>
+              <span className="ml-auto text-[10px] text-[var(--text-muted)] lg:hidden">
+                {tocOpen ? "Hide" : "Show"}
+              </span>
+            </button>
+            <nav
+              className={`${tocOpen ? "block" : "hidden"} max-h-[60vh] overflow-y-auto overscroll-contain lg:block lg:max-h-[calc(100dvh-13rem)]`}
+            >
+              <TableOfContents headings={headings} onNavigate={() => setTocOpen(false)} />
+            </nav>
+          </div>
+        </aside>
+      )}
 
       <article
         key={doc.slug}
@@ -526,7 +551,11 @@ function DocReader({ slug, reloadKey }: { slug: string; reloadKey: number }) {
             </div>
           )}
         </header>
-        <MarkdownArticle slug={doc.slug} markdown={doc.content} onHeadings={onHeadings} />
+        {isPdf ? (
+          <PdfViewer slug={doc.slug} title={doc.title} reloadKey={reloadKey} />
+        ) : (
+          <MarkdownArticle slug={doc.slug} markdown={doc.content} onHeadings={onHeadings} />
+        )}
       </article>
     </div>
   );
@@ -557,7 +586,7 @@ export function DocsView({ selectedSlug }: { selectedSlug: string | null }) {
             Docs
           </h1>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
-            Team guides and references, written in markdown.
+            Team guides and references.
           </p>
         </div>
         <button

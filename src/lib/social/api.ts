@@ -3,11 +3,11 @@
 import { auth } from "@/lib/firebase";
 import type { SocialPlatform } from "@/types/social";
 
-export async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function authedRequest(path: string, init: RequestInit): Promise<Response> {
   const user = auth.currentUser;
   if (!user) throw new Error("Sign in required.");
   const token = await user.getIdToken();
-  const res = await fetch(path, {
+  return fetch(path, {
     ...init,
     headers: {
       ...(init.headers ?? {}),
@@ -15,9 +15,23 @@ export async function authedFetch<T>(path: string, init: RequestInit = {}): Prom
       ...(init.body ? { "Content-Type": "application/json" } : {}),
     },
   });
+}
+
+export async function authedFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await authedRequest(path, init);
   const body = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) throw new Error(body.error || `Request failed (${res.status}).`);
   return body;
+}
+
+/** Like `authedFetch`, for file downloads. Errors still arrive as JSON. */
+export async function authedFetchBlob(path: string, init: RequestInit = {}): Promise<Blob> {
+  const res = await authedRequest(path, init);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(body.error || `Request failed (${res.status}).`);
+  }
+  return res.blob();
 }
 
 /** Starts the OAuth flow by sending the browser to the platform's consent screen. */
